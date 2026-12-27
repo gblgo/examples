@@ -1,0 +1,5 @@
+gbl:
+  application:
+    name: user-service
+  server:
+    read-header-timeout: 5s

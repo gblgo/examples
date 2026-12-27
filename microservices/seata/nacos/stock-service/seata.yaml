@@ -1,0 +1,15 @@
+seata:
+  application-id: gbl-stock-service
+  tx-service-group: gbl_nacos_tx
+  client:
+    undo:
+      log-table: gbl_nacos_undo_log
+  registry:
+    type: file
+  service:
+    vgroup-mapping:
+      gbl_nacos_tx: default
+    grouplist:
+      default: "127.0.0.1:8091"
+  transport:
+    protocol: seata

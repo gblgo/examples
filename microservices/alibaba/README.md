@@ -1,0 +1,116 @@
+# Test GBL with Spring Cloud Alibaba
+
+The order service calls `users.GetUser(id)` using only the name of the downstream user service.
+
+The Nacos SDK caches instances. Each HTTP attempt calls `SelectOneHealthyInstance`. The SDK uses weighted random selection, so consecutive requests may reach the same instance. Use positive integer weights.
+This example uses Go 1.27.5, Nacos Server 3.2.4, nacos-sdk-go v2.3.6 and GBL modules from the same workspace.
+The `go.mod` file pins release candidates. To resolve them locally, place `gbl`, `cli`, `cloud`, `cloud-alibaba` and `examples` under a common parent and follow the [workspace setup](../README.md#run-from-sibling-checkouts).
+
+## Stage 3 acceptance test
+
+Install JDK 17 and Maven. Use a dedicated local Nacos server with configuration and naming services enabled. The default ports are 8848 and 9848. Skip the Docker step if you already have a test server. Start each command sequence from the common parent directory.
+
+To run Nacos in a container, use PowerShell 7. This configuration publishes ports only on the loopback interface and is intended for local tests.
+
+```powershell
+$env:NACOS_AUTH_TOKEN = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+$env:NACOS_AUTH_IDENTITY_VALUE = [Guid]::NewGuid().ToString("N")
+docker compose -f examples/microservices/alibaba/docker-compose.yaml up -d
+```
+
+Wait for Nacos to finish starting. The following commands build the CLI and Java example and launch separate Go and Java processes. The test publishes and deletes temporary configuration in a unique group, selects free local ports and stops its processes on exit. Never run it against a production Nacos server.
+
+```powershell
+$env:GBL_E2E_CLI = "$env:TEMP/gbl-demo.exe"
+$env:GBL_E2E_NACOS = "127.0.0.1:8848"
+go -C cli build -o $env:GBL_E2E_CLI ./cmd/gbl
+mvn -f examples/microservices/alibaba/spring-cloud-service/pom.xml package
+go -C examples/microservices/alibaba test -count=1 -timeout=4m -v ./acceptance
+```
+
+If `java` is missing from PATH, set `GBL_E2E_JAVA` to the JDK's Java executable. If authentication is enabled, set `GBL_CLOUD_NACOS_USERNAME` and `GBL_CLOUD_NACOS_PASSWORD`. The test suite skips this case when `GBL_E2E_NACOS` is unset.
+
+| Check | Expected result verified locally |
+| --- | --- |
+| Component switches | Startup succeeds with both components disabled, configuration only, discovery only or both enabled. Configuration-only mode registers no instance. |
+| Inventory configuration | Both remote readers start at 42, accept 73, reject -5 while retaining 73, and then accept 88. The warehouse field set by the environment stays unchanged. |
+| Go and Java calls in both directions | ID 42 returns 200 and preserves the trace header. ID 0 returns 422 with `INVALID_USER`. For ID -1, the downstream service waits 2 seconds and the caller returns 504 with `UPSTREAM_TIMEOUT` after about 800 ms. |
+| Tested versions | JDK 17, Spring Boot 4.0.0, Spring Cloud 2025.1.0, Spring Cloud Alibaba 2025.1.0.0 and Nacos Java Client 3.1.1 |
+
+The local run used Nacos Server 3.2.4 in a standalone Java process. A temporary Go overlay restricted listeners to loopback and preserved the business logic and generated proxies. Regular CLI builds use GBL's server settings. The local run did not use the optional Docker Compose setup.
+
+If you started the container, run `docker compose -f examples/microservices/alibaba/docker-compose.yaml down` in the same terminal. Clear the test environment variables or close the terminal. The remaining sections describe manual checks.
+
+## Start the order and user services
+
+Use a dedicated local Nacos server at `127.0.0.1:8848` with gRPC port 9848 available locally.
+To change the address, set `GBL_CLOUD_NACOS_SERVER_ADDR` in each service terminal.
+When authentication is enabled, set `GBL_CLOUD_NACOS_USERNAME` and `GBL_CLOUD_NACOS_PASSWORD`.
+Both services use the `GBL_DEMO` group and register their loopback addresses by default.
+
+Build the local CLI once from the workspace root. It generates the proxies and routes.
+
+```powershell
+Set-Location cli
+go build -o "$env:TEMP/gbl-demo.exe" ./cmd/gbl
+```
+
+Open three PowerShell terminals at the workspace root and run one command group in each.
+
+```powershell
+# Terminal 1
+Set-Location examples/microservices/alibaba/user-service
+& "$env:TEMP/gbl-demo.exe" run .
+
+# Terminal 2
+Set-Location examples/microservices/alibaba/user-service
+$env:GBL_SERVER_PORT = '9803'
+& "$env:TEMP/gbl-demo.exe" run .
+
+# Terminal 3
+Set-Location examples/microservices/alibaba/order-service
+& "$env:TEMP/gbl-demo.exe" run .
+```
+
+## Verify service discovery
+
+```powershell
+1..6 | ForEach-Object {
+    curl.exe -s -H "X-Trace-Id: trace-42" http://127.0.0.1:9801/orders/42/user
+}
+```
+
+Check that `id` is 42 and `trace` is `trace-42`. The `instance` field identifies port 9802 or 9803. Weighted random selection can return the same port more than once.
+`@BeforeRequest` forwards only the selected header. The order route uses `*gbl.Context` to return HTTP 503 on failure.
+The business function and client method each take only the user ID.
+
+1. Stop one user service. Once the registry update arrives, all new requests should reach the remaining instance.
+2. Stop the last user service. Once the empty instance list arrives, requests should immediately return 503. Restart an instance and check that calls recover.
+3. In a dedicated test environment, stop Nacos while keeping both Go services running. After detecting the disconnect, the order service uses the cached list for up to 5 seconds, then returns 503. Restart Nacos and wait for registration and subscription to resume. Calls should recover automatically.
+
+Press Ctrl+C in each service terminal. Stop the Nacos server you started for this test and close the terminals to clear temporary environment variables.
+The local test used isolated ports and loopback listeners. A temporary entry point called `gbl.Shutdown` to check deregistration. One in-flight request finished on the draining instance, and the other instance received all four subsequent requests.
+
+## Inventory service and live configuration
+
+In the public Nacos namespace, create `inventory-service.yaml` in the `GBL_DEMO` group using [remote.yaml](./inventory-service/remote.yaml). Open a new terminal at the common parent directory and run the following commands.
+
+```powershell
+Set-Location examples/microservices/alibaba/inventory-service
+$env:GBL_PROFILES_ACTIVE = 'remote'
+& "$env:TEMP/gbl-demo.exe" run .
+```
+
+Request `http://127.0.0.1:9804/stock`, change `gbl.business.stock.available` and republish the configuration. An invalid update leaves the last valid value in place. Missing or invalid initial configuration prevents startup. To return to the local stock value of 10, unset `GBL_PROFILES_ACTIVE` and restart. Delete the test configuration you created when you finish.
+
+## HTTP calls in both directions
+
+Start the user and order services, build the Maven project as shown above, then run the following command.
+
+```powershell
+java -jar examples/microservices/alibaba/spring-cloud-service/target/spring-cloud-service.jar
+```
+
+Open `http://127.0.0.1:9801/interop/42` to call the Java service from the Go order service. Open `http://127.0.0.1:9805/interop/42` to call the Go user service from Java. Try replacing the ID with 0 or -1. Press Ctrl+C in each terminal to stop.
+
+See the [Spring Cloud Alibaba version guide](https://sca.aliyun.com/docs/2025.x/overview/version-explain/) for compatible Spring versions.

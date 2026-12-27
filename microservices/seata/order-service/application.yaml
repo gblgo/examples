@@ -1,0 +1,29 @@
+gbl:
+  application:
+    name: order-service
+  server:
+    port: 9831
+  business:
+    branch-token: ""
+  datasource:
+    enabled: true
+    driver: mysql
+    dsn: ""
+    max-open-conns: 10
+    max-idle-conns: 3
+  orm:
+    gorm:
+      enabled: true
+  cloud:
+    seata:
+      enabled: true
+      config: seata.yaml
+      timeout: 15s
+      participants: [stock-service]
+    client:
+      enabled: true
+      timeout: 3s
+      instances:
+        - name: stock-service
+          address: 127.0.0.1
+          port: 9832

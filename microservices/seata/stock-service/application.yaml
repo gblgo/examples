@@ -1,0 +1,22 @@
+gbl:
+  application:
+    name: stock-service
+  server:
+    port: 9832
+  business:
+    branch-token: ""
+  datasource:
+    enabled: true
+    driver: mysql
+    dsn: ""
+    max-open-conns: 10
+    max-idle-conns: 3
+  orm:
+    gorm:
+      enabled: true
+  cloud:
+    seata:
+      enabled: true
+      config: seata.yaml
+      timeout: 15s
+      accept-xid: true

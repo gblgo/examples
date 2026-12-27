@@ -1,0 +1,13 @@
+gbl:
+  server:
+    port: 9841
+  datasource:
+    enabled: true
+    driver: sqlite3
+    dsn: ":memory:"
+    max-open-conns: 1
+    max-idle-conns: 1
+    timeout: 3s
+  orm:
+    gorm:
+      enabled: true

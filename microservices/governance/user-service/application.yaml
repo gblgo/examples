@@ -1,0 +1,12 @@
+gbl:
+  application:
+    name: user-service
+  server:
+    port: 9812
+  observability:
+    otel:
+      enabled: true
+      endpoint: http://127.0.0.1:4318/v1/traces
+    prometheus:
+      enabled: true
+      listen: 127.0.0.1:9912

@@ -1,0 +1,8 @@
+**
+!bin/
+!bin/order-service
+!bin/user-service
+!bin/check
+!config/
+!config/order-service.yaml
+!config/user-service.yaml
