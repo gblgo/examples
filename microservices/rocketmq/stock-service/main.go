@@ -1,0 +1,43 @@
+// Copyright 2026-present lutme. All rights reserved.
+// Use of this source code is governed by a MIT style
+// license that can be found in the LICENSE file.
+
+package main
+
+import (
+	"context"
+	"errors"
+	"net/http"
+
+	"github.com/gblgo/cloud-alibaba/rocketmq"
+	"github.com/gblgo/examples/microservices/rocketmq/events"
+	"github.com/gblgo/gbl"
+	"github.com/gblgo/gbl/boot/config"
+)
+
+// Demo switch for the failure between the local commit and broker ACK.
+var failAfterCommit = config.Bind[bool]("business.fail-after-commit", nil)
+
+// @Consumer("GBL_Orders")
+func reserve(ctx context.Context, order events.Order) error {
+	meta, _ := rocketmq.FromContext(ctx)
+	applied, err := deduct(ctx, order.ID, order.Publication, meta.Attempt)
+	if err != nil {
+		return err
+	}
+	if applied && failAfterCommit() {
+		return errors.New("demo: lost acknowledgment after commit")
+	}
+	return nil
+}
+
+// @Get("/stock")
+func stock(c *gbl.Context) Stock {
+	current, err := readStock()
+	if err != nil {
+		c.AbortWithStatusString(http.StatusServiceUnavailable, "stock unavailable")
+	}
+	return current
+}
+
+func main() { gbl.Run() }

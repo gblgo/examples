@@ -1,0 +1,16 @@
+gbl:
+  application:
+    name: stock-service
+  server:
+    port: 9822
+  cloud:
+    rocketmq:
+      enabled: true
+      endpoint: 127.0.0.1:8081
+      group: GBL_Stock
+      timeout: 3s
+      workers: 2
+      handler-timeout: 5s
+      invisible-duration: 10s
+  business:
+    fail-after-commit: false
