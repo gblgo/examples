@@ -1,0 +1,35 @@
+gbl:
+  application:
+    name: order-service
+  server:
+    port: 9811
+  cloud:
+    client:
+      enabled: true
+      timeout: 300ms
+      retry:
+        max-attempts: 2
+        backoff: 25ms
+      instances:
+        - name: user-service
+          address: 127.0.0.1
+          port: 9812
+    sentinel:
+      enabled: true
+      inbound:
+        - {method: GET, route: "/limited/{id}", qps: 1}
+      outbound:
+        - {service: user-service, errors: 2, window: 10s, open: 1s}
+    nacos:
+      server-addr: 127.0.0.1:8848
+      config:
+        enabled: false
+        group: GBL_DEMO
+        data-id: order-governance.yaml
+  observability:
+    otel:
+      enabled: true
+      endpoint: http://127.0.0.1:4318/v1/traces
+    prometheus:
+      enabled: true
+      listen: 127.0.0.1:9911
