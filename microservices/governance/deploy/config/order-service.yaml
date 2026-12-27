@@ -1,0 +1,13 @@
+gbl:
+  application:
+    name: order-service
+  server:
+    read-header-timeout: 5s
+  cloud:
+    client:
+      enabled: true
+      timeout: 5s
+      instances:
+        - name: user-service
+          address: user-service
+          port: 8080
