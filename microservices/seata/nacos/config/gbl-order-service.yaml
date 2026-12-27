@@ -1,0 +1,5 @@
+gbl:
+  business:
+    order:
+      store: mall-demo
+      min-remaining: 2

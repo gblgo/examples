@@ -1,0 +1,38 @@
+gbl:
+  application:
+    name: gbl-order-service
+  server:
+    port: 9851
+  business:
+    branch-token: ""
+  datasource:
+    enabled: true
+    driver: mysql
+    dsn: "${MALL_ORDER_DSN}"
+    max-open-conns: 8
+    max-idle-conns: 2
+  orm:
+    gorm:
+      enabled: true
+  cloud:
+    nacos:
+      server-addr: 127.0.0.1:8848
+      username: ""
+      password: ""
+      discovery:
+        enabled: true
+        group: GBL_TX_DEMO
+        ip: 127.0.0.1
+      config:
+        enabled: true
+        group: GBL_TX_DEMO
+        data-id: gbl-order-service.yaml
+    seata:
+      enabled: true
+      config: seata.yaml
+      timeout: 15s
+      participants: [gbl-stock-service]
+    client:
+      enabled: true
+      timeout: 4s
+      max-stale: 5s
