@@ -1,0 +1,12 @@
+seata:
+  application-id: order-service
+  tx-service-group: gbl_tx_group
+  registry:
+    type: file
+  service:
+    vgroup-mapping:
+      gbl_tx_group: default
+    grouplist:
+      default: "127.0.0.1:8091"
+  transport:
+    protocol: seata
