@@ -1,0 +1,6 @@
+gbl:
+  business:
+    stock:
+      warehouse: west
+      available: 42
+      enabled: true

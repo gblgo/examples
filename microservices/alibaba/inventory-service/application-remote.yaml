@@ -1,0 +1,5 @@
+gbl:
+  cloud:
+    nacos:
+      config:
+        enabled: true
