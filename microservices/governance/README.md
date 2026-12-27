@@ -1,12 +1,12 @@
-# 第 4 阶段 · 服务治理与观测
+# Stage 4: Service governance and observability
 
-订单服务用全局变量 `users.GetUser(id)` 调用用户服务。两个入口都由 `gbl.Run()` 启动。示例使用本机静态地址，配置中心可独立开启。
+The order service calls the user service through the global client variable `users.GetUser(id)`. Both services start with `gbl.Run()`. The example uses static local addresses. You can enable the configuration center independently.
 
-要在容器中运行这两个服务，见 [Docker Compose 与 Kubernetes 部署示例](deploy/README.md)。
+For a containerized setup, follow the [Docker Compose and Kubernetes deployment guide](deploy/README.md).
 
-## 运行双服务验收
+## Run the two-service acceptance test
 
-使用同一工作区的 GBL、Boot、CLI、Cloud、Cloud Alibaba 和 Contrib。从本目录执行以下 PowerShell 命令。
+Use GBL, Boot, CLI, Cloud, Cloud Alibaba and Contrib from the same workspace. Run the following PowerShell commands from this directory.
 
 ```powershell
 $env:GOWORK = (Resolve-Path ../../../go.work).Path
@@ -22,26 +22,26 @@ $env:GBL_STAGE4_BIN = $bin
 go test -count=1 -v ./acceptance
 ```
 
-[自动验收](acceptance/stage4_test.go) 使用临时目录与端口启动两端进程，接收并解码 OTLP/HTTP protobuf，抓取两个 Prometheus 端点，结束时关闭服务。未提供 `GBL_STAGE4_BIN` 时自动跳过。Linux 或 macOS 使用相同的服务名构建可执行文件，去掉 `.exe` 后缀。
+The [acceptance test](acceptance/stage4_test.go) starts both processes with temporary directories and ports, receives and decodes OTLP/HTTP protobuf messages, scrapes both Prometheus endpoints and stops the services on exit. It skips the test if `GBL_STAGE4_BIN` is unset. On Linux or macOS, build the same service names without the `.exe` suffix.
 
-手动体验时，先在本机启动支持 OTLP/HTTP 的接收器，再在两个服务目录分别使用本次编译的 CLI 执行 `gbl run .`。默认接收地址为 `http://127.0.0.1:4318/v1/traces`。没有接收端时可关闭两份 YAML 中的 `gbl.observability.otel.enabled`。业务端口仅供本地测试，结束后在各终端按 Ctrl+C。
+For manual testing, start a local OTLP/HTTP receiver and run `gbl run .` in each service directory with the CLI you just built. The default receiver URL is `http://127.0.0.1:4318/v1/traces`. If you have no receiver, turn off `gbl.observability.otel.enabled` in both YAML files. Use the application ports for local testing only. Press Ctrl+C in each terminal when finished.
 
-| 请求 | 预期结果 |
+| Request | Expected result |
 | --- | --- |
-| `GET http://127.0.0.1:9811/orders/42/user` | 返回用户 42。传入 `X-Request-Id` 可验证 `@BeforeRequest` 转发 |
-| `GET /async/42` | `wg.Go` 中调用相同的代理，保留请求头快照和追踪父节点 |
-| 同一秒内依次访问 `/limited/1` 和 `/limited/2` | 共用一条规则，第二次返回 429 |
-| 连续两次访问 `/orders/0/user` | 下游延迟 2 秒，客户端预算 300 毫秒，均返回 504 |
-| 随即访问 `/orders/42/user` | 熔断中，返回带 `degraded: true` 的业务兜底结果 |
-| 1 秒后再次访问 `/orders/42/user` | 探测成功，恢复正常 |
-| `/orders/-1/user` | 下游持续返回 503。最多尝试两次，订单服务返回 502 |
-| `http://127.0.0.1:9911/metrics`、`http://127.0.0.1:9912/metrics` | 独立指标入口，业务端口不提供此路径 |
+| `GET http://127.0.0.1:9811/orders/42/user` | Returns user 42. Send `X-Request-Id` to verify forwarding by `@BeforeRequest`. |
+| `GET /async/42` | The same proxy runs inside `wg.Go` with the captured headers and trace parent. |
+| Request `/limited/1` and then `/limited/2` within the same second | Both routes share a limit. The second request returns 429. |
+| Request `/orders/0/user` twice in succession | The downstream service waits 2 seconds. The client has a 300 ms budget, so both calls return 504. |
+| Immediately request `/orders/42/user` | The open circuit breaker triggers the application fallback with `degraded: true`. |
+| Request `/orders/42/user` again after 1 second | A successful probe restores normal operation. |
+| `/orders/-1/user` | The downstream service keeps returning 503. The order service returns 502 after at most two attempts. |
+| `http://127.0.0.1:9911/metrics` and `http://127.0.0.1:9912/metrics` | Metrics are available only on the dedicated listeners. |
 
-## Nacos 动态规则
+## Update rules through Nacos
 
-自动验收可额外设置 `$env:GBL_E2E_NACOS = '127.0.0.1:8848'` 再执行测试。只使用独立的本机测试实例，测试会在唯一分组发布临时文档，验证合法变更、拒绝非法值、恢复原限额并删除测试文档。
+To include Nacos in the acceptance test, set `$env:GBL_E2E_NACOS = '127.0.0.1:8848'` and rerun the test. Use a dedicated local instance. The test publishes a temporary document in a unique group, checks that valid changes take effect and invalid values are rejected, restores the original limit and deletes the document.
 
-手动验证时，在测试实例的 `GBL_DEMO` 分组发布 `order-governance.yaml`，再开启订单服务的 `gbl.cloud.nacos.config.enabled`。以下文档将共享限额改为每秒 10 个请求。
+For a manual check, publish `order-governance.yaml` in the `GBL_DEMO` group on the test server. Then enable `gbl.cloud.nacos.config.enabled` in the order service. The following document sets the shared limit to 10 requests per second.
 
 ```yaml
 gbl:
@@ -51,8 +51,8 @@ gbl:
         - {method: GET, route: "/limited/{id}", qps: 10}
 ```
 
-修改已启用的 Sentinel 规则无需重启。列表整项替换，写入空列表可清空对应规则。非法值保留上一次有效配置。业务端口、组件开关、客户端超时、导出目标和指标监听地址在启动时确定。
+Changes to enabled Sentinel rules take effect without a restart. Each list replaces the previous list in full. Use an empty list to clear the corresponding rules. Invalid updates leave the last valid settings in place. Application ports, component switches, client timeouts, exporter targets and metrics listeners are fixed at startup.
 
-## 验收环境
+## Test environment
 
-Windows amd64、Go 1.27.5、Sentinel Go v1.0.4、OpenTelemetry Go v1.48.0、Prometheus client_golang v1.25.0、Nacos Server 3.2.4、nacos-sdk-go v2.3.6。验证范围为本地跨进程 HTTP、OTLP 协议和 Prometheus 抓取格式。生产监控平台的存储、看板和告警需要另行部署。
+Local tests used Windows amd64, Go 1.27.5, Sentinel Go v1.0.4, OpenTelemetry Go v1.48.0, Prometheus client_golang v1.25.0, Nacos Server 3.2.4 and nacos-sdk-go v2.3.6. They covered HTTP across processes, OTLP and the Prometheus exposition format. Deploy storage, dashboards and alerts separately for production monitoring.

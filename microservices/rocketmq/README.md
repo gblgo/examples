@@ -1,12 +1,12 @@
-# RocketMQ 订单与库存示例
+# RocketMQ order and stock example
 
-订单服务发布 JSON 事件，库存服务通过 `@Consumer("GBL_Orders")` 接收。两个服务都只在 `main` 中调用 `gbl.Run()`。Redis 可独立使用，本例无需启动 Redis。
+The order service publishes JSON events. The stock service receives them through `@Consumer("GBL_Orders")`. Both services call only `gbl.Run()` in `main`. Redis is independent and can remain offline for this example.
 
-## 准备环境
+## Prerequisites
 
-使用本工作区配套的 CLI、GBL、Boot 与 [RocketMQ 适配器](../../../cloud-alibaba/rocketmq/README.md)。按 [Apache RocketMQ 本地启动指南](https://rocketmq.apache.org/docs/quickStart/01quickstart/) 启动 NameServer、Broker 和 Proxy，在隔离环境创建普通主题 `GBL_Orders` 和消费组 `GBL_Stock`。示例的 `endpoint` 指向 Proxy gRPC 端口，默认 `127.0.0.1:8081`。
+Use matching versions of the CLI, GBL, Boot and the [RocketMQ adapter](https://github.com/lutme/cloud-alibaba/blob/main/rocketmq/README.md) from this workspace. Follow the [Apache RocketMQ quick start](https://rocketmq.apache.org/docs/quickStart/01quickstart/) to launch NameServer, Broker and Proxy. In an isolated environment, create the normal topic `GBL_Orders` and consumer group `GBL_Stock`. The example's `endpoint` points to the Proxy gRPC port and defaults to `127.0.0.1:8081`.
 
-从当前目录执行下列 PowerShell 命令。仅在本机明文测试代理上设置示例中的 SSL 环境变量。其他环境使用与代理匹配的 SDK 传输配置。
+Run the following PowerShell commands from this directory. Use the SSL environment setting shown here only for a local plaintext test proxy. For other environments, match the SDK transport settings to the proxy.
 
 ```powershell
 $env:GOWORK = (Resolve-Path ../../../go.work).Path
@@ -24,21 +24,21 @@ $env:GBL_ROCKETMQ_TEST_PROXY = '127.0.0.1:8081'
 go test -count=1 -v -timeout 135s ./acceptance
 ```
 
-[验收测试](acceptance/rocketmq_test.go) 会发布真实消息。请使用全新的测试主题与消费组，确保没有其他生产者或消费者。测试只接受本机回环地址。测试目录和端口临时分配，测试结束后停止服务，外部提供的 RocketMQ 实例与主题仍由使用者管理。未设置两个验收变量时，普通单元测试会跳过跨进程联调。
+The [acceptance test](acceptance/rocketmq_test.go) publishes real messages. Use a fresh topic and consumer group with no other producers or consumers. The test accepts only a loopback address, allocates temporary directories and ports, and stops the services when it finishes. You manage the external RocketMQ instance and topic. The test suite skips the cross-process test unless both acceptance variables are set.
 
-## 手动验证
+## Verify manually
 
-在两个终端使用同一版本的 CLI，分别进入 `stock-service` 和 `order-service` 执行 `gbl run .`。先启动库存服务。如果要模拟本地提交后丢失确认，在库存服务启动前设置 `GBL_BUSINESS_FAIL_AFTER_COMMIT=true`。使用本机明文代理时，两个终端都需设置前述 SDK 环境变量。
+Use the same CLI version in two terminals. Run `gbl run .` in `stock-service` first, then in `order-service`. To simulate a lost acknowledgment after a local commit, set `GBL_BUSINESS_FAIL_AFTER_COMMIT=true` before starting the stock service. For a local plaintext proxy, set the SDK environment variable shown above in both terminals.
 
 ```sh
 curl -X POST -H "Content-Type: application/json" -d "{}" http://127.0.0.1:9821/orders/87
 curl http://127.0.0.1:9822/stock
 ```
 
-初始库存为 1000。发送一次后，等待 `available` 变为 999。开启故障开关后，首次扣库存成功，处理函数返回错误。Broker 在不可见时间结束后重投，`redeliveries` 增加，库存保持 999。重启库存服务，再发同一个订单，`publications` 增加，`orders` 仍为 1。
+Stock starts at 1000. After publishing once, wait for `available` to reach 999. With fault injection enabled, the first deduction succeeds and the handler returns an error. The broker redelivers the message after the invisibility period. The `redeliveries` counter increases while stock stays at 999. Restart the stock service and publish the same order again. The `publications` counter increases and `orders` stays at 1.
 
-库存服务使用 bbolt，把订单号作为预留记录的唯一键。一条记录占用一件库存。重复消息只更新投递统计。数据保存在运行目录的 `stock.db`，重启后继续使用。这个示例验证单实例本地事务，多副本部署需共享支持唯一约束和事务的数据存储。发布消息和生产端数据库写入之间的原子性留给分布式事务阶段处理。
+The stock service stores reservations in bbolt using the order ID as a unique key. Each reservation accounts for one unit of stock. Duplicate messages update only delivery statistics. The service reuses `stock.db` in its working directory across restarts. This example tests local transactions on a single instance. Multiple replicas need shared transactional storage with a uniqueness constraint. The example does not make publication atomic with a producer-side database write.
 
-## 实测范围
+## Test coverage
 
-Windows amd64、Go 1.27.5、Apache RocketMQ 5.5.1、Go SDK v5.1.4、JDK 17、bbolt v1.5.1。工作区验收使用本机隔离的 NameServer、单 Broker 和通过回环地址提供 gRPC 的本地 Proxy。CLI 构建的服务开启竞态检测，通过临时测试入口调用 `gbl.Shutdown`。两次独立发布和一次失败重投共消费三次，库存只扣一次。成功确认后额外观察 17 秒，未再收到投递。未覆盖多节点故障切换。
+The local test used Windows amd64, Go 1.27.5, Apache RocketMQ 5.5.1, Go SDK v5.1.4, JDK 17 and bbolt v1.5.1. It ran an isolated NameServer, one Broker and a local Proxy serving gRPC over loopback. The CLI built both services with race detection. A temporary test entry point called `gbl.Shutdown`. Two publications and one redelivery produced three handler calls and one stock deduction. No further delivery arrived in the 17 seconds after acknowledgment. Multi-node failover was outside the test scope.

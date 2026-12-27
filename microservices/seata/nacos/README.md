@@ -1,47 +1,47 @@
-# Nacos 配置、服务发现与 Seata AT 示例
+# Nacos configuration, service discovery and Seata AT
 
-在 [Nacos 控制台](http://127.0.0.1:8080/next/) 选择 `public` 命名空间，在服务列表或配置列表按分组 `GBL_TX_DEMO` 筛选。
+In the [Nacos console](http://127.0.0.1:8080/next/), select the `public` namespace and filter the service or configuration list by the `GBL_TX_DEMO` group.
 
-| 服务 | Data ID | 生效配置 |
+| Service | Data ID | Active configuration |
 | --- | --- | --- |
-| [gbl-order-service](order-service/main.go) | [gbl-order-service.yaml](config/gbl-order-service.yaml) | [查看门店和最低库存](http://127.0.0.1:9851/config) |
-| [gbl-stock-service](stock-service/main.go) | [gbl-stock-service.yaml](config/gbl-stock-service.yaml) | [查看仓库](http://127.0.0.1:9852/config) |
+| [gbl-order-service](order-service/main.go) | [gbl-order-service.yaml](config/gbl-order-service.yaml) | [Store and minimum stock](http://127.0.0.1:9851/config) |
+| [gbl-stock-service](stock-service/main.go) | [gbl-stock-service.yaml](config/gbl-stock-service.yaml) | [Warehouse](http://127.0.0.1:9852/config) |
 
-打开 [通过订单服务查询库存](http://127.0.0.1:9851/stock)。订单服务的 `@Client("gbl-stock-service")` 按服务名从 Nacos 选取健康实例，配置中没有静态库存地址。把 Nacos 库存配置中的 `warehouse` 改为另一个非空值并发布，刷新页面即可验证两个接口都读到新值。配置文件放在 `config/` 供首次发布使用，应用通过 `config.Bind` 读取和监听远程配置。
+[Query stock through the order service](http://127.0.0.1:9851/stock). The order service's `@Client("gbl-stock-service")` uses Nacos to select a healthy instance by name, so the configuration needs no static stock service address. Change `warehouse` in the Nacos stock configuration to another nonempty value, publish it and refresh both endpoints to verify the update. The files in `config/` seed the initial configuration. The applications use `config.Bind` to read and watch remote settings.
 
-## 本地启动
+## Local setup
 
-本示例仅允许来自本机的 HTTP 请求。准备 Nacos（8848 和 9848）、Apache Seata Server（8091）及 MySQL 8。Seata 使用官方 Go SDK 连接 TC，Nacos 负责业务服务和配置。两个服务分别连接同一台 MySQL 实例上的两个数据库，各自使用独立的连接池和 AT 回滚日志。
+The example accepts HTTP requests only from the local machine. Start Nacos on ports 8848 and 9848, Apache Seata Server on 8091 and MySQL 8. The official Seata Go SDK connects to the transaction coordinator (TC). Nacos handles registration, discovery and configuration. The services use separate databases on one MySQL instance, each with its own connection pool and AT undo log.
 
-| 服务 | 数据库 | 业务表 | AT 回滚日志 |
+| Service | Database | Application table | AT undo log |
 | --- | --- | --- | --- |
 | gbl-order-service | `mall_order` | `gbl_nacos_orders` | `mall_order.gbl_nacos_undo_log` |
 | gbl-stock-service | `mall_product` | `gbl_nacos_stock` | `mall_product.gbl_nacos_undo_log` |
 
-首次运行时先确认两个数据库已存在，且没有同名演示表。用具有两个库建表权限的账号执行一次 [schema.sql](schema.sql)。脚本通过 `USE` 切换数据库，为库存设置初始值 10。旧版单库示例的数据不会迁移或删除。
+Before the first run, verify that both databases exist and contain no tables with the demo names. Run [schema.sql](schema.sql) once with an account that can create tables in both databases. The script switches databases with `USE` and initializes stock to 10. It leaves data from the older single-database example untouched.
 
-在两个应用的进程环境中设置以下变量，使用同一个随机分支令牌。只运行配置发布和检查命令时仅需要 Nacos 凭据。
+Set the following environment variables for the two processes. Use the same random branch token in both. The commands that publish and inspect configuration require only the Nacos credentials.
 
-| 变量 | 含义 |
+| Variable | Purpose |
 | --- | --- |
-| `GBL_CLOUD_NACOS_USERNAME`、`GBL_CLOUD_NACOS_PASSWORD` | 本机 Nacos 账号与密码 |
-| `MALL_ORDER_DSN` | 订单进程使用 `user:password@tcp(127.0.0.1:3306)/mall_order?parseTime=true&loc=Asia%2FShanghai&charset=utf8mb4&timeout=4s` |
-| `MALL_PRODUCT_DSN` | 库存进程使用 `user:password@tcp(127.0.0.1:3306)/mall_product?parseTime=true&loc=Asia%2FShanghai&charset=utf8mb4&timeout=4s` |
-| `GBL_BUSINESS_BRANCH_TOKEN` | 两个服务共用的随机字符串，至少 24 个字符，用于库存写接口校验 |
+| `GBL_CLOUD_NACOS_USERNAME` and `GBL_CLOUD_NACOS_PASSWORD` | Local Nacos credentials |
+| `MALL_ORDER_DSN` | Order service connection string, e.g. `user:password@tcp(127.0.0.1:3306)/mall_order?parseTime=true&loc=Asia%2FShanghai&charset=utf8mb4&timeout=4s` |
+| `MALL_PRODUCT_DSN` | Stock service connection string, e.g. `user:password@tcp(127.0.0.1:3306)/mall_product?parseTime=true&loc=Asia%2FShanghai&charset=utf8mb4&timeout=4s` |
+| `GBL_BUSINESS_BRANCH_TOKEN` | Random string of at least 24 characters shared by both services to authenticate stock writes |
 
-启动前清除旧的 `GBL_DATASOURCE_DSN` 环境变量，避免它覆盖分库配置。不要把数据库密码或服务令牌发布到 Nacos。Seata Go v2.2.0 的 AT 资源标识可能包含 DSN 凭据，请在隔离环境使用低权限账号并保护进程和 TC 日志。
+Unset any old `GBL_DATASOURCE_DSN` value before startup so it cannot override the per-service settings. Keep database passwords and service tokens out of Nacos. Seata Go v2.2.0 may include DSN credentials in AT resource IDs. Use low-privilege accounts in an isolated environment and protect application and TC logs.
 
-1. 在本目录运行 `go run ./cmd/demo publish`，通过 Nacos 官方 SDK 发布并回读示例文档。遇到已有的非空配置会保留原内容。
-2. 在 `stock-service` 目录执行 `gbl run .`，再在 `order-service` 目录执行 `gbl run .`。使用本工作区生成的 GBL CLI。
-3. 在本目录运行 `go run ./cmd/demo status`，核对配置和两个本地实例的健康状态。
+1. Run `go run ./cmd/demo publish` from this directory. The official Nacos SDK publishes the sample documents and reads them back. Existing nonempty configurations are preserved.
+2. Use the workspace CLI to run `gbl run .` in `stock-service`, then `gbl run .` in `order-service`.
+3. Run `go run ./cmd/demo status` from this directory to check the configuration and health of both local instances.
 
-## 提交与回滚
+## Commit and rollback
 
-下单时，订单服务使用 `@GlobalTransactional` 新建全局事务，先向 `mall_order` 写入订单，再调用库存服务。库存服务校验内部令牌和 XID 后，在 `@Transactional` 中扣减 `mall_product` 的库存。两个分支均已本地提交后，订单服务检查最低库存。若低于保留量，订单服务主动触发 `panic`，Seata 回滚两个分支，外层 HTTP 接口捕获该业务异常并返回 409。
+The order service begins a global transaction with `@GlobalTransactional`, writes the order to `mall_order` and calls the stock service. The stock service verifies the internal token and XID, then deducts inventory from `mall_product` inside `@Transactional`. After both local commits, the order service checks the minimum stock threshold. If stock falls below the reserve, the order service deliberately triggers a `panic`. Seata rolls back both branches, and the outer HTTP handler catches the business error and returns 409.
 
-为了验证分库，示例在全局决策前通过 [ReadBranch](internal/shop/shop.go) 分别在两个库中按同一个 XID 查询已提交的 AT 日志，核对实际库名及两个不同的分支号。成功响应中包含 `xid`、`orderBranch` 和 `stockBranch`。触发最低库存限制时，响应中的 `beforeRollback` 是回滚前的快照。额外的查日志操作仅用于演示。
+Before the global decision, [ReadBranch](internal/shop/shop.go) looks up committed AT logs in both databases by the same XID. The example verifies the actual database names and two distinct branch IDs. A successful response includes `xid`, `orderBranch` and `stockBranch`. If the minimum stock check fails, `beforeRollback` captures the state just before rollback. These extra log queries are only for demonstration.
 
-在初始库存 10、最低库存 2 的新环境中，可以用以下请求手动验证。单号必须未被占用。
+In a fresh environment with 10 units in stock and a minimum of 2, use the following requests to test the behavior manually. Choose unused order IDs.
 
 ```sh
 curl -i -X POST http://127.0.0.1:9851/orders/1001/2
@@ -51,9 +51,9 @@ curl http://127.0.0.1:9851/stock
 curl http://127.0.0.1:9851/orders/1001
 ```
 
-第一笔成功，第二笔库存不足，第三笔在扣减后触发最低库存限制。后两次返回 409。最终只保留第一笔，库存为 8。
+The first order succeeds. The second exceeds available stock. The third breaches the minimum stock threshold after deduction. Both failures return 409. Only the first order remains, with 8 units left in stock.
 
-等 Seata 二阶段完成后，可直接查询两个库。第三笔的回滚前快照显示库存为 1，实际库存应已恢复到 8，订单 1003 不存在。没有其他进行中的交易时，两张日志表的记录数都应为 0。
+Query both databases once Seata completes the second phase. The third order's snapshot shows 1 unit before rollback. Actual stock should have returned to 8, and order 1003 should be absent. If no other transactions are in progress, both undo log tables should be empty.
 
 ```sql
 SELECT id, quantity FROM mall_order.gbl_nacos_orders WHERE id IN (1001, 1002, 1003);
@@ -62,13 +62,13 @@ SELECT COUNT(*) FROM mall_order.gbl_nacos_undo_log;
 SELECT COUNT(*) FROM mall_product.gbl_nacos_undo_log;
 ```
 
-### 自动验收
+### Automated acceptance tests
 
-用默认示例配置并确认库存至少为 4。在本目录执行下列 PowerShell 命令。测试会临时修改仓库名并用 Nacos CAS 恢复原值，验证重复订单、库存不足和两分支回滚。每次成功执行会保留一笔新订单并消耗两件演示库存。测试不启动或关闭服务。
+Use the default example configuration and verify that at least 4 units remain. Run the following PowerShell commands in this directory. The test temporarily changes the warehouse name and restores it with Nacos compare-and-set (CAS). It checks duplicate orders, insufficient stock and rollback across both branches. Each successful run leaves one new order and consumes two units of demo stock. The test leaves service startup and shutdown to you.
 
 ```powershell
 $env:GBL_NACOS_DEMO_E2E = '1'
 go test -v -count=1 -timeout 135s ./cmd/demo
 ```
 
-仅验收跨库事务时，保留上述环境变量，将测试命令换为 `go test -v -count=1 -timeout 135s -run '^TestTransactions$' ./cmd/demo`。该用例不修改 Nacos 配置，会打印每次全局决策前的 XID、两个库的分支号及库存。
+To check cross-database transactions alone, keep the environment variables above and run `go test -v -count=1 -timeout 135s -run '^TestTransactions$' ./cmd/demo`. This case leaves the Nacos configuration unchanged and prints the XID, branch IDs from both databases and stock level before each global decision.

@@ -1,15 +1,15 @@
-# Apache Seata AT 双服务示例
+# Apache Seata AT with two services
 
-需要在 Nacos 控制台查看注册实例、动态配置和全局事务示例时，使用 [Nacos 与 Seata 联调示例](nacos/README.md)。下面的双库示例使用静态服务地址。
+Use the [Nacos and Seata example](nacos/README.md) to inspect registered instances and live configuration in the Nacos console while testing global transactions. The two-database example below uses static service addresses.
 
-订单和库存服务使用两个独立的 MySQL 库，由 Apache Seata Server 协调。[订单服务](order-service/main.go) 在 `@GlobalTransactional` 中用 BaseMapper 写入订单，再通过 `@Client` 调用库存服务。[库存服务](stock-service/main.go) 验证身份和 `TX_XID` 后，在 `@Transactional` 中调用自定义 `@Update` 扣库存。两个服务的 `main` 都只调用 `gbl.Run()`。
+Apache Seata Server coordinates transactions across separate MySQL databases for orders and stock. The [order service](order-service/main.go) inserts an order with BaseMapper inside `@GlobalTransactional`, then calls the stock service through `@Client`. The [stock service](stock-service/main.go) verifies the caller and `TX_XID` before deducting stock with a custom `@Update` inside `@Transactional`. Both services call only `gbl.Run()` in `main`.
 
-## 运行
+## Run the services
 
-1. 启动 [Apache Seata Server](https://seata.apache.org/download/seata-server/) 和 MySQL 8。在两份 `seata.yaml` 中核对事务组、集群和 TC 地址。示例默认使用 `127.0.0.1:8091`。
-2. 为两个服务各准备一个独立空库。在各自库中执行 [undo_log.sql](undo_log.sql)，再分别执行 [订单建表脚本](order-service/schema.sql)和[库存建表脚本](stock-service/schema.sql)。库存初值为 10。
-3. 在两个终端设置相同的 `GBL_BUSINESS_BRANCH_TOKEN`，使用至少 24 个字符的随机字符串。各自设置 `GBL_DATASOURCE_DSN`，例如 `user:password@tcp(127.0.0.1:3306)/orders?parseTime=true&timeout=3s`。为库存服务换成它自己的账号和库名。SDK 的资源标识可能含有明文密码，请用隔离测试账号，保护客户端和 TC 日志。
-4. 使用工作区配套 CLI，先在 `stock-service` 运行 `gbl run .`，再在 `order-service` 运行同一命令。只在隔离开发环境中使用此明文 HTTP 示例。
+1. Start [Apache Seata Server](https://seata.apache.org/download/seata-server/) and MySQL 8. Check the transaction group, cluster and transaction coordinator (TC) address in both `seata.yaml` files. The default TC address is `127.0.0.1:8091`.
+2. Create a separate empty database for each service. Run [undo_log.sql](undo_log.sql) in both databases. Apply the [order schema](order-service/schema.sql) to the order database and the [stock schema](stock-service/schema.sql) to the stock database. Initial stock is 10.
+3. Set `GBL_BUSINESS_BRANCH_TOKEN` to the same random string of at least 24 characters in both terminals. Set `GBL_DATASOURCE_DSN` separately in each terminal. For example, the order service can use `user:password@tcp(127.0.0.1:3306)/orders?parseTime=true&timeout=3s`. Substitute the stock service's own account and database name in its terminal. SDK resource IDs may contain plaintext passwords. Use isolated test accounts and protect client and TC logs.
+4. With the matching workspace CLI, run `gbl run .` in `stock-service` first, then run the same command in `order-service`. Use this plaintext HTTP example only in an isolated development environment.
 
 ```sh
 curl -i -X POST http://127.0.0.1:9831/orders/1/2
@@ -17,13 +17,13 @@ curl -i -X POST http://127.0.0.1:9831/orders/2/9
 curl -i -X POST http://127.0.0.1:9831/orders/1/2
 ```
 
-首次下单返回 200。第二笔库存不足，第三笔订单号重复，均返回 409。等二阶段结束后，订单库中只有订单 1，库存库中剩余 8 件。重复下单由订单表主键阻止，接口会返回冲突。结果未确认时先核对原订单。
+The first order returns 200. The second exceeds available stock, and the third repeats an order ID. Both return 409. Once the second phase finishes, the order database contains only order 1 and the stock database has 8 units left. The order table's primary key prevents duplicates and the API reports a conflict. If the outcome is uncertain, check the original order before retrying.
 
-## 重现真实联调
+## Reproduce the integration test
 
-[验收测试](acceptance/seata_test.go)要求专用的本机 MySQL 实例和 Seata Server。测试账号需有创建和删除以 `gblseata` 开头的临时数据库及操作库内表的权限。测试只删除本次成功创建的两个随机库。测试通过代理模拟回执丢失，并强制终止自己启动的订单进程。请勿连接业务环境。
+The [acceptance test](acceptance/seata_test.go) requires dedicated local MySQL and Seata Server instances. The test account needs permission to create and drop temporary databases prefixed with `gblseata` and work with their tables. The test only drops the two randomly named databases it successfully creates. It uses a proxy to simulate a lost acknowledgment and forcibly stops the order process it started. Keep it isolated from business environments.
 
-从本目录执行以下 PowerShell 命令，使用专用测试账号替换占位值。两个服务在独立临时目录运行，测试自动注入端口、服务凭据和库名。
+Run the following PowerShell commands in this directory. Replace the placeholders with credentials for the dedicated test account. Each service runs in its own temporary directory. The test supplies ports, service credentials and database names.
 
 ```powershell
 $bin = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString("N"))
@@ -39,15 +39,15 @@ $env:GBL_SEATA_TEST_DSN = 'user:password@tcp(127.0.0.1:3306)/?parseTime=true&tim
 go test -v -count=1 -timeout 100s ./acceptance
 ```
 
-在 Windows amd64、Go 1.27.5、Seata Go v2.2.0、Seata Server 2.6.0（file 存储）、JDK 17 和 MySQL 8.0.46 上已验证以下场景。
+The following scenarios were verified on Windows amd64 with Go 1.27.5, Seata Go v2.2.0, Seata Server 2.6.0 with file storage, JDK 17 and MySQL 8.0.46.
 
-| 场景 | 检查结果 |
+| Scenario | Observed result |
 | --- | --- |
-| 正常提交 | 两库的 `undo_log` 记录了同一个 TC 签发的 XID。提交完成后订单 1 笔，库存 8 件。 |
-| 库存不足 | 已写入的订单被回滚。 |
-| 两个本地事务已提交，代理返回 503 | 两库均恢复到故障前的数据。 |
-| 订单号重复 | 未再次调用库存服务。 |
-| 写入两库后，无 error 的 Mapper 触发重复主键 | 两库回滚，外层捕获原始 MySQL 1062 错误。此故障路由只编入带 `gbl_acceptance` 标签的测试程序。 |
-| 两个本地事务提交后，订单服务在全局决策前崩溃 | 重启订单服务，TC 超时后回滚两库。订单数从 2 恢复到 1，库存从 4 恢复到 8。 |
+| Successful commit | Both `undo_log` tables recorded the same XID issued by the TC. After commit, one order remained and stock was 8. |
+| Insufficient stock | The order insert rolled back. |
+| Proxy returned 503 after both local commits | Both databases returned to their state before the failure. |
+| Duplicate order ID | The order service made no additional call to the stock service. |
+| A mapper without an error result hit a duplicate key after both writes | Both databases rolled back. The outer handler caught the original MySQL 1062 error. This fault injection route is only available in test binaries built with the `gbl_acceptance` tag. |
+| The order service crashed after both local commits but before the global decision | After the order service restarted and the TC timed out, both branches rolled back. The order count fell from 2 to 1 and stock returned from 4 to 8. |
 
-这次验证使用单个 TC 和同一 MySQL 实例中的两个独立库。TC 高可用、跨主机故障和消息投递一致性未纳入本次验收。详见[适配器说明](../../../cloud-alibaba/seata/README.md)。
+The test used one TC and two databases on the same MySQL instance. It did not cover TC high availability, cross-host failures or message delivery consistency. See the [Seata adapter guide](https://github.com/lutme/cloud-alibaba/blob/main/seata/README.md).
