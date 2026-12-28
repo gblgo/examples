@@ -19,6 +19,20 @@ curl -fsS http://127.0.0.1:9824/health
 - `POST /users/preview` uses only `doc` and `example` tags. Send `id`, `username` and `active`. The JSON response uses `Id`, `Username` and `Active`. 用户预览无需 `json` 标签，输入按首字母小写绑定，输出保留 Go 字段名。
 - `GET /health` returns `ok` even though `@Hidden` omits it from the document. 隐藏文档条目不会关闭路由，访问控制需另外配置。
 
+## Reserved routes · 保留路由
+
+Try changing `@Get("/health")` in [main.go](main.go) to `@Post("/swagger/health")` and restart with `gbl run .`. Startup fails even with `@Hidden`. Restore the original annotation before continuing.
+
+将 [main.go](main.go) 中的 `@Get("/health")` 临时改为 `@Post("/swagger/health")`，重新执行 `gbl run .`。即使保留 `@Hidden`，启动仍会失败。验证后改回原注解。
+
+```text
+gbl: route [POST /swagger/health] conflicts with a reserved Swagger endpoint (gbl.swagger.path=/swagger)
+```
+
+Every HTTP method must avoid the UI path and its descendants, plus the exact document path. Parameterized routes also count. Change `gbl.swagger.path` and `gbl.swagger.document-path` to move the reservations, or set `gbl.swagger.enabled: false` to release them.
+
+所有 HTTP 方法都需避开 UI 路径、其全部子路径和文档文件的精确路径，动态路由也会检查。调整 `gbl.swagger.path` 和 `gbl.swagger.document-path` 可移动保留范围，设置 `gbl.swagger.enabled: false` 可解除保留。
+
 Use these public documentation routes only in development. Stop with Ctrl+C.
 
 公开文档路由仅用于开发环境。按 Ctrl+C 停止服务。
