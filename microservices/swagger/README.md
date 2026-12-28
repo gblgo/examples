@@ -10,11 +10,14 @@ Run `gbl run .` and visit [Swagger UI](http://127.0.0.1:9824/swagger). Try the f
 curl -fsS http://127.0.0.1:9824/openapi.json
 curl -fsS "http://127.0.0.1:9824/products/42?locale=zh"
 curl -fsS -H "Content-Type: application/json" -d '{"sku":"tea","quantity":2}' http://127.0.0.1:9824/quotes
+curl -fsS -H "Content-Type: application/json" -d '{"id":1001,"username":"张三","active":true}' http://127.0.0.1:9824/users/preview
+curl -fsS http://127.0.0.1:9824/health
 ```
 
-The OpenAPI 3.0.3 document describes `/products/{id}` and `/quotes`. The GET returns `{"id":42,"locale":"zh"}`. The POST echoes the decoded quote without storing it. The UI assets are embedded in the binary.
-
-OpenAPI 3.0.3 文档列出 `/products/{id}` 与 `/quotes`。GET 返回 `{"id":42,"locale":"zh"}`，POST 返回解析后的报价请求，数据不落库。前端资源已嵌入可执行文件。
+- `GET /products/{id}` shows the title, description, product group, parameter names, examples and success status. 商品查询展示接口标题、说明、分组、参数示例和成功响应。
+- `POST /quotes` overrides the quantity description using `@Param` while keeping the numeric field example. The response echoes the supplied quote. 报价接口用注解覆盖数量说明，保留字段示例 2，返回输入的报价信息。
+- `POST /users/preview` uses only `doc` and `example` tags. Send `id`, `username` and `active`. The JSON response uses `Id`, `Username` and `Active`. 用户预览无需 `json` 标签，输入按首字母小写绑定，输出保留 Go 字段名。
+- `GET /health` returns `ok` even though `@Hidden` omits it from the document. 隐藏文档条目不会关闭路由，访问控制需另外配置。
 
 Use these public documentation routes only in development. Stop with Ctrl+C.
 
