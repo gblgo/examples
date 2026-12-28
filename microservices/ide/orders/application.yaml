@@ -1,0 +1,16 @@
+gbl:
+  application:
+    name: orders
+  server:
+    port: 9825
+    write-timeout: 3m
+  cloud:
+    client:
+      enabled: true
+      # Allow time to inspect the second breakpoint.
+      # 为查看第二个断点预留时间。
+      timeout: 2m
+      instances:
+        - name: inventory
+          address: 127.0.0.1
+          port: 9826
