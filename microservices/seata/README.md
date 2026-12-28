@@ -17,7 +17,7 @@ curl -i -X POST http://127.0.0.1:9831/orders/2/9
 curl -i -X POST http://127.0.0.1:9831/orders/1/2
 ```
 
-The first order returns 200. The second exceeds available stock, and the third repeats an order ID. Both return 409. Once the second phase finishes, the order database contains only order 1 and the stock database has 8 units left. The order table's primary key prevents duplicates and the API reports a conflict. If the outcome is uncertain, check the original order before retrying.
+The first order returns 200. The second exceeds available stock, and the third repeats an order identifier. Both return 409. Once the second phase finishes, the order database contains only order 1 and the stock database has 8 units left. The order table's primary key prevents duplicates and the API reports a conflict. If the outcome is uncertain, check the original order before retrying.
 
 ## Reproduce the integration test
 
@@ -46,7 +46,7 @@ The following scenarios were verified on Windows amd64 with Go 1.27.5, Seata Go 
 | Successful commit | Both `undo_log` tables recorded the same XID issued by the TC. After commit, one order remained and stock was 8. |
 | Insufficient stock | The order insert rolled back. |
 | Proxy returned 503 after both local commits | Both databases returned to their state before the failure. |
-| Duplicate order ID | The order service made no additional call to the stock service. |
+| Duplicate order identifier | The order service made no additional call to the stock service. |
 | A mapper without an error result hit a duplicate key after both writes | Both databases rolled back. The outer handler caught the original MySQL 1062 error. This fault injection route is only available in test binaries built with the `gbl_acceptance` tag. |
 | The order service crashed after both local commits but before the global decision | After the order service restarted and the TC timed out, both branches rolled back. The order count fell from 2 to 1 and stock returned from 4 to 8. |
 

@@ -22,7 +22,7 @@ import (
 )
 
 type User struct {
-	ID   int64  `json:"id" gorm:"primaryKey;autoIncrement:false"`
+	Id   int64  `json:"id" gorm:"primaryKey;autoIncrement:false"`
 	Name string `json:"name"`
 }
 
@@ -65,7 +65,7 @@ func rename(id int64, name string) (*User, error) {
 	if err := users.UpdateName(id, name); err != nil {
 		return nil, err
 	}
-	return users.GetByID(id)
+	return users.GetById(id)
 }
 
 // @Patch("/users/{id}/{name}")
@@ -89,7 +89,7 @@ func save(c *gbl.Context, id int64, name string) User {
 	if id <= 0 || name == "" || len(name) > 80 {
 		c.AbortWithStatusString(http.StatusBadRequest, "invalid user")
 	}
-	u := User{ID: id, Name: name}
+	u := User{Id: id, Name: name}
 	ready(c)
 	// Preserve the native GORM upsert semantics of PUT.
 	// 保留 GORM 原生的插入或更新行为，实现 PUT 语义。
@@ -103,7 +103,7 @@ func save(c *gbl.Context, id int64, name string) User {
 // @Get("/users/{id}")
 func find(c *gbl.Context, id int64) User {
 	ready(c)
-	u, err := users.GetByID(id)
+	u, err := users.GetById(id)
 	if err != nil {
 		c.AbortWithStatusString(http.StatusServiceUnavailable, "read failed")
 	}

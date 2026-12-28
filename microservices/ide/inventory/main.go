@@ -10,15 +10,15 @@ import (
 )
 
 type Stock struct {
-	ID        int64 `json:"id"`
+	Id        int64 `json:"id"`
 	Available int   `json:"available"`
 }
 
 // @Get("/stock/{id}")
 func stock(id int64) Stock {
-	// Set the second breakpoint here to inspect the ID sent by orders.
-	// 在下一行设置第二个断点，查看订单服务传来的 ID。
-	return Stock{ID: id, Available: 12}
+	// Set the second breakpoint here to inspect the identifier sent by orders.
+	// 在下一行设置第二个断点，查看订单服务传来的编号。
+	return Stock{Id: id, Available: 12}
 }
 
 func main() { gbl.Run() }

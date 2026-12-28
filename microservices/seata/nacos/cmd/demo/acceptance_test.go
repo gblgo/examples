@@ -140,13 +140,13 @@ func TestConfigAndDiscovery(t *testing.T) {
 func assertBranches(t *testing.T, receipt shop.Deduction, expected int) {
 	t.Helper()
 	order, stock := receipt.OrderBranch, receipt.StockBranch
-	if receipt.XID == "" || receipt.Remaining != expected || order == nil ||
+	if receipt.XId == "" || receipt.Remaining != expected || order == nil ||
 		order.Database != "mall_order" || stock.Database != "mall_product" ||
-		order.ID == "" || stock.ID == "" || order.ID == stock.ID {
+		order.Id == "" || stock.Id == "" || order.Id == stock.Id {
 		t.Fatalf("missing cross-database AT evidence: %+v, order=%+v", receipt, order)
 	}
 	t.Logf("XID=%s mall_order branch=%s mall_product branch=%s remaining before decision=%d",
-		receipt.XID, order.ID, stock.ID, receipt.Remaining)
+		receipt.XId, order.Id, stock.Id, receipt.Remaining)
 }
 
 func TestTransactions(t *testing.T) {
@@ -170,12 +170,12 @@ func TestTransactions(t *testing.T) {
 	request(t, "POST", place(id, 2), 200, &receipt)
 	assertBranches(t, receipt, start-2)
 	var saved struct {
-		ID       int64
+		Id       int64
 		Quantity int
 	}
 	request(t, "GET", path(id), 200, &saved)
 	left := start - 2
-	if saved.ID != id || saved.Quantity != 2 || receipt.XID == "" || receipt.Remaining != left || readStock(t).Available != left {
+	if saved.Id != id || saved.Quantity != 2 || receipt.XId == "" || receipt.Remaining != left || readStock(t).Available != left {
 		t.Fatal("inconsistent commit")
 	}
 	t.Logf("committed order %d, two services shared XID, stock %d -> %d", id, start, left)
@@ -200,7 +200,7 @@ func TestTransactions(t *testing.T) {
 				t.Fatal(err)
 			}
 			assertBranches(t, failure.BeforeRollback, 1)
-			if failure.BeforeRollback.XID == receipt.XID {
+			if failure.BeforeRollback.XId == receipt.XId {
 				t.Fatal("reused XID across independent orders")
 			}
 		}

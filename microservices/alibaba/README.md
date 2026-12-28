@@ -34,7 +34,7 @@ If `java` is missing from PATH, set `GBL_E2E_JAVA` to the JDK's Java executable.
 | --- | --- |
 | Component switches | Startup succeeds with both components disabled, configuration only, discovery only or both enabled. Configuration-only mode registers no instance. |
 | Inventory configuration | Both remote readers start at 42, accept 73, reject -5 while retaining 73, and then accept 88. The warehouse field set by the environment stays unchanged. |
-| Go and Java calls in both directions | ID 42 returns 200 and preserves the trace header. ID 0 returns 422 with `INVALID_USER`. For ID -1, the downstream service waits 2 seconds and the caller returns 504 with `UPSTREAM_TIMEOUT` after about 800 ms. |
+| Go and Java calls in both directions | User 42 returns 200 and preserves the trace header. User 0 returns 422 with `INVALID_USER`. For user -1, the downstream service waits 2 seconds and the caller returns 504 with `UPSTREAM_TIMEOUT` after about 800 ms. |
 | Tested versions | JDK 17, Spring Boot 4.0.0, Spring Cloud 2025.1.0, Spring Cloud Alibaba 2025.1.0.0 and Nacos Java Client 3.1.1 |
 
 The local run used Nacos Server 3.2.4 in a standalone Java process. A temporary Go overlay restricted listeners to loopback and preserved the business logic and generated proxies. Regular CLI builds use GBL's server settings. The local run did not use the optional Docker Compose setup.
@@ -82,7 +82,7 @@ Set-Location examples/microservices/alibaba/order-service
 
 Check that `id` is 42 and `trace` is `trace-42`. The `instance` field identifies port 9802 or 9803. Weighted random selection can return the same port more than once.
 `@BeforeRequest` forwards only the selected header. The order route uses `*gbl.Context` to return HTTP 503 on failure.
-The business function and client method each take only the user ID.
+The business function and client method each take only the user identifier.
 
 1. Stop one user service. Once the registry update arrives, all new requests should reach the remaining instance.
 2. Stop the last user service. Once the empty instance list arrives, requests should immediately return 503. Restart an instance and check that calls recover.
@@ -111,6 +111,6 @@ Start the user and order services, build the Maven project as shown above, then 
 java -jar examples/microservices/alibaba/spring-cloud-service/target/spring-cloud-service.jar
 ```
 
-Open `http://127.0.0.1:9801/interop/42` to call the Java service from the Go order service. Open `http://127.0.0.1:9805/interop/42` to call the Go user service from Java. Try replacing the ID with 0 or -1. Press Ctrl+C in each terminal to stop.
+Open `http://127.0.0.1:9801/interop/42` to call the Java service from the Go order service. Open `http://127.0.0.1:9805/interop/42` to call the Go user service from Java. Try replacing the identifier with 0 or -1. Press Ctrl+C in each terminal to stop.
 
 See the [Spring Cloud Alibaba version guide](https://sca.aliyun.com/docs/2025.x/overview/version-explain/) for compatible Spring versions.

@@ -40,7 +40,7 @@ func deduct(c *gbl.Context, quantity int) string {
 	if subtle.ConstantTimeCompare([]byte(c.Header(demo.Header)), []byte(demo.Token())) != 1 {
 		c.AbortWithStatusString(403, "forbidden")
 	}
-	if quantity <= 0 || seata.XID() == "" {
+	if quantity <= 0 || seata.XId() == "" {
 		c.AbortWithStatusString(400, "quantity and XID required")
 	}
 	err := deductStock(quantity)

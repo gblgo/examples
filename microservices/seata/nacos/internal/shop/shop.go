@@ -26,17 +26,17 @@ type Stock struct {
 
 type Deduction struct {
 	Remaining   int     `json:"remaining"`
-	XID         string  `json:"xid"`
+	XId         string  `json:"xid"`
 	StockBranch Branch  `json:"stockBranch"`
 	OrderBranch *Branch `json:"orderBranch,omitempty"`
 }
 
 // Branch is evidence from the local AT log, before the global decision.
-// Keep the 64-bit branch ID exact in browser JSON.
-// Branch 在全局决议前记录本地 AT 日志中的分支信息，浏览器读取 JSON 时需保留 64 位分支 ID 的精度。
+// Keep the 64-bit branch identifier exact in browser JSON.
+// Branch 在全局决议前记录本地 AT 日志中的分支信息，浏览器读取 JSON 时需保留 64 位分支编号的精度。
 type Branch struct {
 	Database string `json:"database"`
-	ID       string `json:"branchId"`
+	Id       string `json:"branchId"`
 }
 
 // ReadBranch is specific to this demo. Read the committed undo record from
@@ -52,11 +52,11 @@ func ReadBranch(xid, expected string) (Branch, error) {
 	var b Branch
 	err = db.QueryRowContext(ctx,
 		"SELECT DATABASE(), branch_id FROM gbl_nacos_undo_log WHERE xid = ? AND log_status = 0", xid).
-		Scan(&b.Database, &b.ID)
+		Scan(&b.Database, &b.Id)
 	if err != nil {
 		return Branch{}, fmt.Errorf("read AT branch in %s: %w", expected, err)
 	}
-	if b.Database != expected || b.ID == "" {
+	if b.Database != expected || b.Id == "" {
 		return Branch{}, fmt.Errorf("expected AT branch in %s", expected)
 	}
 	return b, nil
