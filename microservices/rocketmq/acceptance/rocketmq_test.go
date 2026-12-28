@@ -3,6 +3,7 @@
 // license that can be found in the LICENSE file.
 
 // Run only with dedicated local RocketMQ resources. See ../README.md.
+// 仅使用专用的本地 RocketMQ 资源运行，具体步骤见 ../README.md。
 package acceptance
 
 import (
@@ -182,6 +183,7 @@ func TestRocketMQ(t *testing.T) {
 	publish()
 	wait(prior.Deliveries+1, 2)
 	// Allow a complete invisibility window and the broker's retry delay.
+	// 为完整的消息不可见时间和代理端的重试延迟留出时间。
 	final := read()
 	time.Sleep(17 * time.Second)
 	if again := read(); again != final {

@@ -4,6 +4,7 @@
 
 // Build the workspace CLI natively, then cross-compile both demo services.
 // Run with go run ./build from the deploy directory.
+// 在 deploy 目录执行 go run ./build，先为本机构建工作区 CLI，再交叉编译两个示例服务。
 package main
 
 import (

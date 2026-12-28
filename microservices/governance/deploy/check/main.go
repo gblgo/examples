@@ -3,6 +3,7 @@
 // license that can be found in the LICENSE file.
 
 // The scratch images have no shell or curl. Docker invokes this binary directly.
+// scratch 镜像没有 shell 或 curl，Docker 直接运行此程序执行探测。
 package main
 
 import (

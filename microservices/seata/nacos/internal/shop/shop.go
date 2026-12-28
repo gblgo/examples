@@ -3,6 +3,7 @@
 // license that can be found in the LICENSE file.
 
 // Package shop contains the local demo's HTTP contract and access checks.
+// shop 包定义本地示例的 HTTP 接口和访问检查。
 package shop
 
 import (
@@ -32,6 +33,7 @@ type Deduction struct {
 
 // Branch is evidence from the local AT log, before the global decision.
 // Keep the 64-bit branch ID exact in browser JSON.
+// Branch 在全局决议前记录本地 AT 日志中的分支信息，浏览器读取 JSON 时需保留 64 位分支 ID 的精度。
 type Branch struct {
 	Database string `json:"database"`
 	ID       string `json:"branchId"`
@@ -39,6 +41,7 @@ type Branch struct {
 
 // ReadBranch is specific to this demo. Read the committed undo record from
 // this service's own pool without enlisting the check in the global transaction.
+// ReadBranch 仅用于本示例，通过本服务的连接池读取已提交的回滚记录，查询本身不加入全局事务。
 func ReadBranch(xid, expected string) (Branch, error) {
 	db, err := database.DB()
 	if err != nil {
@@ -60,6 +63,7 @@ func ReadBranch(xid, expected string) (Branch, error) {
 }
 
 // LocalOnly keeps the demonstration endpoints on the developer's machine.
+// LocalOnly 仅允许开发者从本机访问示例接口。
 func LocalOnly(c *gbl.Context) {
 	host, _, err := net.SplitHostPort(c.RemoteAddr())
 	if err != nil || !net.ParseIP(host).IsLoopback() {

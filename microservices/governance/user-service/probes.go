@@ -16,6 +16,7 @@ import (
 )
 
 // A dependency outage should not trigger a liveness restart.
+// 依赖不可用时，存活探针仍应成功，避免触发服务重启。
 // @Get("/livez")
 func live() string { return "ok" }
 

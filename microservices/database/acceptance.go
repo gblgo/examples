@@ -14,6 +14,8 @@ import (
 
 var basic orm.BaseMapper[User, int64]
 
+// Combine custom SQL with the built-in CRUD methods.
+// 将自定义 SQL 与内置的增删改查方法配合使用。
 // @Mapper
 type TestMapper interface {
 	// @Select("SELECT id, name FROM gbl_demo_users WHERE id = @id")

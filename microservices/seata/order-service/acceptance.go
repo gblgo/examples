@@ -26,6 +26,7 @@ func failAfterDeduction(id int64, quantity int) error {
 	}
 	// This deliberate duplicate has no error result. The generated Mapper
 	// must panic after both real branches committed under the same XID.
+	// 刻意触发重复写入。该方法没有错误返回值，两个真实分支在同一 XID 下提交后，生成的 Mapper 必须触发 panic。
 	failures.Duplicate(id, quantity)
 	return nil
 }

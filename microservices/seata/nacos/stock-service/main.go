@@ -19,6 +19,8 @@ type Settings struct {
 	Warehouse string `json:"warehouse"`
 }
 
+// Apply inventory settings only after validation succeeds.
+// 库存配置通过校验后才生效。
 var settings = config.Bind("business.inventory", func(s Settings) error {
 	if s.Warehouse == "" {
 		return errors.New("warehouse is required")

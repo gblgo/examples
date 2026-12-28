@@ -4,6 +4,7 @@
 
 // This demo links all three dialects so it can switch databases via configuration.
 // A real application only needs the import for its chosen driver.
+// 示例同时引入三种方言，方便通过配置切换数据库。实际项目只需引入所选驱动。
 package main
 
 import (
@@ -28,6 +29,7 @@ type User struct {
 func (User) TableName() string { return "gbl_demo_users" }
 
 // Only the demo creates a table. Production schema changes belong in migrations.
+// 仅示例自动建表，生产环境请通过迁移脚本管理表结构。
 var initSchema = sync.OnceValue(func() error {
 	db, err := database.DB()
 	if err != nil {
@@ -90,6 +92,7 @@ func save(c *gbl.Context, id int64, name string) User {
 	u := User{ID: id, Name: name}
 	ready(c)
 	// Preserve the native GORM upsert semantics of PUT.
+	// 保留 GORM 原生的插入或更新行为，实现 PUT 语义。
 	db, err := orm.DB()
 	if err != nil || db.Save(&u).Error != nil {
 		c.AbortWithStatusString(http.StatusServiceUnavailable, "write failed")

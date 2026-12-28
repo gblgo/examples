@@ -18,6 +18,8 @@ type Stock struct {
 	Enabled   bool   `json:"enabled"`
 }
 
+// Validate new stock values before exposing them to requests.
+// 先校验新的库存配置，再让请求读取它。
 var stock = config.Bind("business.stock", func(s Stock) error {
 	if s.Available < 0 || s.Warehouse == "" {
 		return errors.New("stock requires a warehouse and a nonnegative quantity")

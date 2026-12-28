@@ -4,6 +4,7 @@
 
 // Command demo seeds only the two example documents and checks registration.
 // Run from the nacos example root, using the same credentials as both services.
+// 在 nacos 示例根目录使用与两个服务相同的凭据运行 demo，仅写入两份示例配置并检查服务注册。
 package main
 
 import (

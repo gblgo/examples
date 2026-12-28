@@ -1,0 +1,6 @@
+gbl:
+  application:
+    name: inventory
+  server:
+    port: 9826
+    write-timeout: 3m

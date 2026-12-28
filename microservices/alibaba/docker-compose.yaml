@@ -1,4 +1,5 @@
 # Optional isolated registry for development. Keep all published ports local.
+# 开发时可选用独立注册中心，只将端口映射到本机。
 services:
   nacos:
     image: nacos/nacos-server:v3.2.4

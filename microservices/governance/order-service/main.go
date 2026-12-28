@@ -62,6 +62,8 @@ func order(c *gbl.Context, id int64) *User {
 	return result(c, id, u, err)
 }
 
+// Wait for the worker before writing the HTTP response.
+// 等待工作协程结束后再写入 HTTP 响应。
 // @Get("/async/{id}")
 func async(c *gbl.Context, id int64) *User {
 	var wg sync.WaitGroup

@@ -52,6 +52,8 @@ public class Application {
     @GetMapping("/interop/{id}")
     ResponseEntity<?> callGo(@PathVariable("id") long id,
             @RequestHeader(value = "X-Trace-Id", defaultValue = "") String trace) throws InterruptedException {
+        // Resolve the Go service through Spring Cloud before sending the request.
+        // 先通过 Spring Cloud 选择 Go 服务实例，再发起请求。
         var instance = balancer.choose("user-service");
         if (instance == null) {
             return ResponseEntity.status(503).body(Map.of("code", "NO_INSTANCE"));

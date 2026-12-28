@@ -58,16 +58,16 @@ go build -o "$env:TEMP/gbl-demo.exe" ./cmd/gbl
 Open three PowerShell terminals at the workspace root and run one command group in each.
 
 ```powershell
-# Terminal 1
+# Terminal 1 / 终端 1
 Set-Location examples/microservices/alibaba/user-service
 & "$env:TEMP/gbl-demo.exe" run .
 
-# Terminal 2
+# Terminal 2 / 终端 2
 Set-Location examples/microservices/alibaba/user-service
 $env:GBL_SERVER_PORT = '9803'
 & "$env:TEMP/gbl-demo.exe" run .
 
-# Terminal 3
+# Terminal 3 / 终端 3
 Set-Location examples/microservices/alibaba/order-service
 & "$env:TEMP/gbl-demo.exe" run .
 ```

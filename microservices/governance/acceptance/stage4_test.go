@@ -3,6 +3,7 @@
 // license that can be found in the LICENSE file.
 
 // Opt-in cross-process test. The two executables must be built by the GBL CLI.
+// 按需运行跨进程测试，两个可执行文件都必须由 GBL CLI 构建。
 package acceptance
 
 import (
@@ -168,6 +169,7 @@ func launch(t *testing.T, bin, name string, replace *strings.Replacer, env ...st
 }
 
 // Only an explicitly supplied loopback test server is eligible for configuration writes.
+// 只允许向显式指定的本机回环测试服务器写入配置。
 func rules(t *testing.T, address string) ([]string, func(int)) {
 	host, p, err := net.SplitHostPort(address)
 	if err != nil || !net.ParseIP(host).IsLoopback() {

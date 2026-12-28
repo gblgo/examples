@@ -1,0 +1,18 @@
+gbl:
+  server:
+    port: 9821
+  logging:
+    enabled: true
+    level: info
+    format: json
+    console: true
+    file:
+      enabled: true
+      path: logs/app.log
+      max-size: 10
+      max-backups: 3
+      max-age: 7
+      compress: true
+    access-log:
+      enabled: true
+    redact-fields: [email]

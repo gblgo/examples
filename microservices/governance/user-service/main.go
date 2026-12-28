@@ -17,6 +17,8 @@ type User struct {
 	RequestID string `json:"requestId,omitempty"`
 }
 
+// Use ID 0 for a slow response and -1 for a retryable error.
+// 用 ID 0 模拟慢响应，用 -1 模拟可重试的错误。
 // @Get("/users/{id}")
 func find(c *gbl.Context, id int64) User {
 	switch id {

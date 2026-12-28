@@ -57,6 +57,7 @@ var orders orm.BaseMapper[Order, int64]
 
 // The demo deliberately raises this exception only after both branches
 // committed locally. The handler catches it outside @GlobalTransactional.
+// 两个分支在本地提交后，示例主动抛出异常，由 @GlobalTransactional 外层的处理函数捕获。
 type reserveViolation struct {
 	BeforeRollback *shop.Deduction `json:"beforeRollback"`
 	Message        string          `json:"error"`
