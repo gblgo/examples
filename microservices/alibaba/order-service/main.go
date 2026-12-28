@@ -16,7 +16,7 @@ import (
 )
 
 type User struct {
-	ID       int64  `json:"id"`
+	Id       int64  `json:"id"`
 	Instance string `json:"instance"`
 	Trace    string `json:"trace"`
 }
@@ -39,8 +39,8 @@ type SpringClient interface {
 
 var spring SpringClient
 
-// Forward the trace ID across both Go and Java calls.
-// 调用 Go 和 Java 服务时都透传追踪 ID。
+// Forward the trace identifier across both Go and Java calls.
+// 调用 Go 和 Java 服务时都透传追踪标识。
 // @BeforeRequest
 func beforeRequest(in http.Header, out *client.Request) error {
 	if trace := in.Get("X-Trace-Id"); trace != "" {

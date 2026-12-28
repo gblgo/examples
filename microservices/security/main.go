@@ -24,7 +24,7 @@ type Token struct {
 }
 
 type Order struct {
-	ID     int64  `json:"id"`
+	Id     int64  `json:"id"`
 	Reader string `json:"reader"`
 }
 
@@ -55,7 +55,7 @@ func login(c *gbl.Context, in Credentials) Token {
 func order(id int64) Order {
 	// Casbin has already checked this subject against the route and method.
 	// 进入这里时，Casbin 已按路由和请求方法检查过该用户的权限。
-	return Order{ID: id, Reader: jwt.Subject()}
+	return Order{Id: id, Reader: jwt.Subject()}
 }
 
 // Limit the demo to direct loopback requests. Do not put it behind a proxy.

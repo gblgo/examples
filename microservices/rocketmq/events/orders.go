@@ -7,6 +7,6 @@
 package events
 
 type Order struct {
-	ID          int64  `json:"id"`
+	Id          int64  `json:"id"`
 	Publication string `json:"publication"`
 }

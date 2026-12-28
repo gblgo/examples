@@ -61,13 +61,13 @@ func (r *receiver) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	w.WriteHeader(200)
 }
 
-func (r *receiver) connected(traceID, route string) bool {
+func (r *receiver) connected(traceId, route string) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	var in, out, peer *pb.Span
 	for service, batch := range r.spans {
 		for _, s := range batch {
-			if hex.EncodeToString(s.TraceId) != traceID {
+			if hex.EncodeToString(s.TraceId) != traceId {
 				continue
 			}
 			switch {
@@ -228,14 +228,14 @@ func TestStage4(t *testing.T) {
 	log := launch(t, bin, "order-service", replace, env...)
 	client := &http.Client{Timeout: 3 * time.Second}
 	t.Cleanup(client.CloseIdleConnections)
-	get := func(port, path, traceID string) (int, string) {
+	get := func(port, path, traceId string) (int, string) {
 		req, err := http.NewRequest("GET", "http://127.0.0.1:"+port+path, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		req.Header.Set("X-Request-Id", "order-123")
-		if traceID != "" {
-			req.Header.Set("traceparent", "00-"+traceID+"-0123456789abcdef-01")
+		if traceId != "" {
+			req.Header.Set("traceparent", "00-"+traceId+"-0123456789abcdef-01")
 		}
 		res, err := client.Do(req)
 		if err != nil {
@@ -251,18 +251,18 @@ func TestStage4(t *testing.T) {
 	for _, p := range []string{order, user} {
 		eventually(t, "HTTP startup", func() bool { status, _ := get(p, "/ready-test", ""); return status == 404 })
 	}
-	check := func(path, traceID string, status int, part string) {
+	check := func(path, traceId string, status int, part string) {
 		t.Helper()
-		got, body := get(order, path, traceID)
+		got, body := get(order, path, traceId)
 		if got != status || !strings.Contains(body, part) {
 			t.Fatalf("%s got %d %.250s, want %d %s", path, got, body, status, part)
 		}
 	}
-	const syncID = "11111111111111111111111111111111"
-	const asyncID = "22222222222222222222222222222222"
-	check("/orders/77341/user", syncID, 200, "order-123")
-	check("/async/77342", asyncID, 200, "order-123")
-	eventually(t, "OTLP parent IDs", func() bool { return r.connected(syncID, "/orders/{id}/user") && r.connected(asyncID, "/async/{id}") })
+	const syncId = "11111111111111111111111111111111"
+	const asyncId = "22222222222222222222222222222222"
+	check("/orders/77341/user", syncId, 200, "order-123")
+	check("/async/77342", asyncId, 200, "order-123")
+	eventually(t, "OTLP parent IDs", func() bool { return r.connected(syncId, "/orders/{id}/user") && r.connected(asyncId, "/async/{id}") })
 	t.Log("OTLP server -> client -> server, synchronous and WaitGroup.Go")
 	check("/limited/101", "", 200, "101")
 	check("/limited/102", "", 429, "")

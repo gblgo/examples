@@ -22,7 +22,7 @@ var failAfterCommit = config.Bind[bool]("business.fail-after-commit", nil)
 // @Consumer("GBL_Orders")
 func reserve(ctx context.Context, order events.Order) error {
 	meta, _ := rocketmq.FromContext(ctx)
-	applied, err := deduct(ctx, order.ID, order.Publication, meta.Attempt)
+	applied, err := deduct(ctx, order.Id, order.Publication, meta.Attempt)
 	if err != nil {
 		return err
 	}

@@ -64,8 +64,8 @@ func readStock() (Stock, error) {
 }
 
 // A reservation consumes exactly one unit. Its primary key is the order
-// ID, so the deduplication record and stock movement are the same write.
-// 每次预留消耗一个库存单位。以订单 ID 作为主键，一次写入同时完成去重和扣减。
+// identifier, so the deduplication record and stock movement are the same write.
+// 每次预留消耗一个库存单位。以订单编号作为主键，一次写入同时完成去重和扣减。
 func deduct(ctx context.Context, id int64, publication string, attempt int32) (bool, error) {
 	if id <= 0 || publication == "" {
 		return false, errors.New("invalid order event")

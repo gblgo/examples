@@ -11,8 +11,8 @@ import (
 
 // @Get("/orders/{id}")
 func order(id int64) string {
-	// Named fields let the logger redact email without hiding the order ID.
-	// 使用独立字段记录邮箱和订单 ID，方便日志组件只对邮箱脱敏。
+	// Named fields let the logger redact email without hiding the order identifier.
+	// 使用独立字段记录邮箱和订单编号，方便日志组件只对邮箱脱敏。
 	gbl.Info("Order requested", "orderId", id, "email", "reader@example.invalid")
 	return "ok"
 }

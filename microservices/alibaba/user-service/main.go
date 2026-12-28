@@ -13,13 +13,13 @@ import (
 )
 
 type User struct {
-	ID       int64  `json:"id"`
+	Id       int64  `json:"id"`
 	Instance string `json:"instance"`
 	Trace    string `json:"trace"`
 }
 
-// Return the instance and trace ID so callers can verify discovery and propagation.
-// 返回实例和追踪 ID，方便调用方检查服务发现和请求头透传。
+// Return the instance and trace identifier so callers can verify discovery and propagation.
+// 返回实例和追踪标识，方便调用方检查服务发现和请求头透传。
 // @Get("/users/{id}")
 func getUser(c *gbl.Context, id int64) User {
 	switch id {
@@ -32,7 +32,7 @@ func getUser(c *gbl.Context, id int64) User {
 		case <-time.After(2 * time.Second):
 		}
 	}
-	return User{ID: id, Instance: c.Host(), Trace: c.Header("X-Trace-Id")}
+	return User{Id: id, Instance: c.Host(), Trace: c.Header("X-Trace-Id")}
 }
 
 func main() { gbl.Run() }

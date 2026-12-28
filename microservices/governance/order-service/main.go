@@ -19,8 +19,8 @@ import (
 )
 
 type User struct {
-	ID        int64  `json:"id"`
-	RequestID string `json:"requestId,omitempty"`
+	Id        int64  `json:"id"`
+	RequestId string `json:"requestId,omitempty"`
 	Degraded  bool   `json:"degraded,omitempty"`
 }
 
@@ -33,7 +33,7 @@ type UserClient interface {
 var users UserClient
 
 // @BeforeRequest
-func forwardID(in http.Header, out *client.Request) error {
+func forwardId(in http.Header, out *client.Request) error {
 	if id := in.Get("X-Request-Id"); id != "" {
 		out.Header.Set("X-Request-Id", id)
 	}
@@ -47,7 +47,7 @@ func result(c *gbl.Context, id int64, u *User, err error) *User {
 	case err == nil:
 		return u
 	case errors.Is(err, client.ErrCircuitOpen):
-		return &User{ID: id, Degraded: true}
+		return &User{Id: id, Degraded: true}
 	case errors.Is(err, context.DeadlineExceeded):
 		c.AbortWithStatusString(504, "user timeout")
 	default:
