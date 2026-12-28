@@ -1,0 +1,9 @@
+gbl:
+  server:
+    port: 9824
+  swagger:
+    enabled: true
+    title: Shop API
+    version: "1.0.0"
+    path: /swagger
+    document-path: /openapi.json
