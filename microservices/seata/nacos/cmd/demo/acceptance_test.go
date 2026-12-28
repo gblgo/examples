@@ -62,6 +62,7 @@ func readStock(t *testing.T) shop.Stock {
 }
 
 // These tests use the running demo and never stop the services.
+// 测试复用已启动的示例服务，结束后保留服务进程。
 func TestConfigAndDiscovery(t *testing.T) {
 	if os.Getenv("GBL_NACOS_DEMO_E2E") != "1" {
 		t.Skip("requires the running Nacos demo")
@@ -89,6 +90,7 @@ func TestConfigAndDiscovery(t *testing.T) {
 		t.Fatal("unexpected seed")
 	}
 	// Use Nacos CAS so concurrent edits in the console are never overwritten.
+	// 通过 Nacos 的 CAS 更新配置，避免覆盖控制台中的并发修改。
 	replace := func(from, to string) error {
 		change := key
 		change.Content = to

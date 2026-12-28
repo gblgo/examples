@@ -16,6 +16,7 @@ import (
 )
 
 // Demo switch for the failure between the local commit and broker ACK.
+// 模拟本地提交成功后、向消息代理确认之前发生故障。
 var failAfterCommit = config.Bind[bool]("business.fail-after-commit", nil)
 
 // @Consumer("GBL_Orders")

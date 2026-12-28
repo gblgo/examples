@@ -3,6 +3,7 @@
 // license that can be found in the LICENSE file.
 
 // Opt-in test with a dedicated local Apache Seata Server and MySQL 8.
+// 按需运行此测试，使用专用的本地 Apache Seata Server 和 MySQL 8。
 package acceptance
 
 import (
@@ -309,6 +310,7 @@ func TestSeataAT(t *testing.T) {
 
 	// Interrupt the TM after both local commits but before it can decide.
 	// Only the real TC can time out the global transaction and roll it back.
+	// 两个本地事务提交后，在 TM 作出决议前将其中断，由真实 TC 在全局事务超时后执行回滚。
 	done := make(chan error, 1)
 	go func() {
 		resp, err := cl.Post(orderURL+"/orders/4/4", "", nil)

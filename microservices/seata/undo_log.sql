@@ -1,4 +1,5 @@
 -- Install in each participant's own MySQL schema before starting the service.
+-- 启动服务前，在每个参与方自己的 MySQL 数据库中执行此脚本。
 CREATE TABLE undo_log (
   branch_id BIGINT NOT NULL,
   xid VARCHAR(128) NOT NULL,

@@ -16,6 +16,8 @@ import (
 	"github.com/gblgo/gbl/boot"
 )
 
+// Exercise the generated mapper against a real database.
+// 使用真实数据库验证生成的 Mapper。
 func TestMapperOverlay(t *testing.T) {
 	if basic == nil || users == nil || custom == nil {
 		t.Fatal("missing CLI overlay")

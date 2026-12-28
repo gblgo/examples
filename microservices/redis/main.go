@@ -21,6 +21,8 @@ func user(c *gbl.Context, id int64) string {
 	if err == nil {
 		return cached
 	}
+	// Only a cache miss should trigger a refill.
+	// 仅在缓存未命中时回填，单独处理连接等其他错误。
 	if !errors.Is(err, redis.Nil) {
 		c.AbortWithStatusString(http.StatusServiceUnavailable, "cache unavailable")
 	}

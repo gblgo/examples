@@ -10,6 +10,8 @@ import (
 	"testing"
 )
 
+// Repeated deliveries of one order should reserve stock only once.
+// 同一订单重复投递时只应预留一次库存。
 func TestDuplicateOrders(t *testing.T) {
 	t.Chdir(t.TempDir())
 	var wg sync.WaitGroup

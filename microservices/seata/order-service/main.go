@@ -42,6 +42,8 @@ func (Order) TableName() string { return "purchase_order" }
 
 var orders orm.BaseMapper[Order, int64]
 
+// Coordinate the order and the remote stock deduction under one XID.
+// 用同一个 XID 协调本地下单与远程扣减库存。
 // @GlobalTransactional(timeout="15s")
 func placeOrder(id int64, quantity int) error {
 	if err := orders.Insert(&Order{ID: id, Quantity: quantity}); err != nil {

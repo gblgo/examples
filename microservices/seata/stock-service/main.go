@@ -24,6 +24,8 @@ type StockMapper interface {
 
 var inventory StockMapper
 
+// Commit the stock change locally as a branch of the global transaction.
+// 库存变更在本地提交，作为全局事务的一个分支。
 // @Transactional
 func deductStock(quantity int) error {
 	n, err := inventory.Deduct(1, quantity)

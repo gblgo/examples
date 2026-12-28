@@ -1,4 +1,5 @@
 -- Use only the two demo schemas. Run once, without --force.
+-- 仅操作两个示例数据库。执行一次即可，请勿使用 --force。
 USE mall_order;
 
 CREATE TABLE gbl_nacos_orders (

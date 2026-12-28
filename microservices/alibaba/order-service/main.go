@@ -21,6 +21,8 @@ type User struct {
 	Trace    string `json:"trace"`
 }
 
+// Use the registered service name so discovery can select an instance.
+// 通过注册的服务名调用，让服务发现组件选择实例。
 // @Client("user-service")
 type UserClient interface {
 	// @Get("/users/{id}")
@@ -37,6 +39,8 @@ type SpringClient interface {
 
 var spring SpringClient
 
+// Forward the trace ID across both Go and Java calls.
+// 调用 Go 和 Java 服务时都透传追踪 ID。
 // @BeforeRequest
 func beforeRequest(in http.Header, out *client.Request) error {
 	if trace := in.Get("X-Trace-Id"); trace != "" {

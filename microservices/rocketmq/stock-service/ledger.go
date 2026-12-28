@@ -29,6 +29,7 @@ var dbLock sync.Mutex
 
 // This single-instance demo opens the file for one operation at a time.
 // A replicated stock service needs one shared transactional datastore.
+// 单实例示例每次操作单独打开文件。多副本库存服务需要共享支持事务的数据存储。
 func withDB(write bool, fn func(*bolt.Tx) error) error {
 	dbLock.Lock()
 	defer dbLock.Unlock()
@@ -64,6 +65,7 @@ func readStock() (Stock, error) {
 
 // A reservation consumes exactly one unit. Its primary key is the order
 // ID, so the deduplication record and stock movement are the same write.
+// 每次预留消耗一个库存单位。以订单 ID 作为主键，一次写入同时完成去重和扣减。
 func deduct(ctx context.Context, id int64, publication string, attempt int32) (bool, error) {
 	if id <= 0 || publication == "" {
 		return false, errors.New("invalid order event")
@@ -82,6 +84,7 @@ func deduct(ctx context.Context, id int64, publication string, attempt int32) (b
 			return err
 		}
 		// Count producer submissions separately from transport retries.
+		// 将生产者主动提交的次数与传输层重试次数分开统计。
 		pubs, err := tx.CreateBucketIfNotExists([]byte("publications"))
 		if err != nil {
 			return err

@@ -1,5 +1,6 @@
 #!/bin/sh
 # Usage: sh verify.sh [order-service URL] [rounds]
+# 用法：sh verify.sh [订单服务地址] [轮数]
 set -eu
 
 base=${1:-http://127.0.0.1:${ORDER_PORT:-9811}}

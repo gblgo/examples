@@ -3,6 +3,7 @@
 // license that can be found in the LICENSE file.
 
 // Opt-in test against an isolated local Nacos server. See the example README.
+// 按需运行此测试，使用隔离的本地 Nacos 服务。启动方法见示例 README。
 package acceptance
 
 import (
@@ -247,6 +248,7 @@ func TestStage3(t *testing.T) {
 		t.Logf("PASS %s: 200 + trace, 422 business error, 504 after %s", tc.dir, time.Since(started).Round(time.Millisecond))
 	}
 	// Nacos picks randomly. Wait for both instances without assuming any order.
+	// Nacos 随机选择实例，等待两个实例都被选中，不限定顺序。
 	checkUser := func(endpoint string) {
 		check(order+"/orders/42/user", 200, map[string]any{
 			"id": 42.0, "instance": strings.TrimPrefix(endpoint, "http://"), "trace": "stage3",
