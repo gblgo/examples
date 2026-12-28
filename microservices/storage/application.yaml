@@ -1,0 +1,5 @@
+gbl:
+  profiles:
+    active: minio
+  server:
+    port: 9823
