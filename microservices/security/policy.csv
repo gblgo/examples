@@ -1,0 +1,2 @@
+p, reader, /orders/:id, GET
+g, alice, reader

@@ -1,0 +1,18 @@
+gbl:
+  server:
+    port: 9822
+  security:
+    jwt:
+      enabled: true
+      issuer: accounts
+      audience: shop
+      algorithm: RS256
+      public-key: .local/public.pem
+      private-key: .local/private.pem
+      expiration: 15m
+      exclude: [/login]
+    casbin:
+      enabled: true
+      model: model.conf
+      policy: policy.csv
+      exclude: [/login]
