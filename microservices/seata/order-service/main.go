@@ -34,7 +34,7 @@ func authorize(_ http.Header, out *client.Request) error {
 }
 
 type Order struct {
-	ID       int64 `gorm:"primaryKey;autoIncrement:false"`
+	Id       int64 `gorm:"primaryKey;autoIncrement:false"`
 	Quantity int
 }
 
@@ -46,7 +46,7 @@ var orders orm.BaseMapper[Order, int64]
 // 用同一个 XID 协调本地下单与远程扣减库存。
 // @GlobalTransactional(timeout="15s")
 func placeOrder(id int64, quantity int) error {
-	if err := orders.Insert(&Order{ID: id, Quantity: quantity}); err != nil {
+	if err := orders.Insert(&Order{Id: id, Quantity: quantity}); err != nil {
 		return err
 	}
 	return stock.Deduct(quantity)

@@ -61,17 +61,17 @@ func TestMapperOverlay(t *testing.T) {
 		}
 	}
 	t.Run("BaseMapper", func(t *testing.T) {
-		check(t, basic.Insert(&User{ID: 1, Name: "first"}))
-		check(t, users.InsertBatch([]User{{ID: 3, Name: "third"}, {ID: 2, Name: "second"}}))
-		check(t, users.UpdateByID(&User{ID: 1, Name: ""}))
+		check(t, basic.Insert(&User{Id: 1, Name: "first"}))
+		check(t, users.InsertBatch([]User{{Id: 3, Name: "third"}, {Id: 2, Name: "second"}}))
+		check(t, users.UpdateById(&User{Id: 1, Name: ""}))
 		all, err := users.List()
 		check(t, err)
-		if len(all) != 3 || all[0].Name != "" || all[2].ID != 3 {
+		if len(all) != 3 || all[0].Name != "" || all[2].Id != 3 {
 			t.Fatal(all)
 		}
 		page, err := basic.Page(2, 2)
 		check(t, err)
-		if len(page) != 1 || page[0].ID != 3 {
+		if len(page) != 1 || page[0].Id != 3 {
 			t.Fatal(page)
 		}
 		for _, p := range [][2]int{{0, 1}, {1, 0}, {math.MaxInt, 2}} {
@@ -79,8 +79,8 @@ func TestMapperOverlay(t *testing.T) {
 				t.Fatal("invalid page", p)
 			}
 		}
-		check(t, users.DeleteByID(1))
-		u, err := users.GetByID(1)
+		check(t, users.DeleteById(1))
+		u, err := users.GetById(1)
 		check(t, err)
 		if u != nil {
 			t.Fatal(u)
@@ -100,7 +100,7 @@ func TestMapperOverlay(t *testing.T) {
 		}
 		list, err := users.FindByName(name)
 		check(t, err)
-		if len(list) != 1 || list[0].ID != 2 {
+		if len(list) != 1 || list[0].Id != 2 {
 			t.Fatal(list)
 		}
 		list, err = users.FindByName("nobody")

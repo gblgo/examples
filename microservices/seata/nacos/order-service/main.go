@@ -47,7 +47,7 @@ func authorize(_ http.Header, out *client.Request) error {
 }
 
 type Order struct {
-	ID       int64 `gorm:"primaryKey;autoIncrement:false" json:"id"`
+	Id       int64 `gorm:"primaryKey;autoIncrement:false" json:"id"`
 	Quantity int   `json:"quantity"`
 }
 
@@ -66,21 +66,21 @@ type reserveViolation struct {
 // @GlobalTransactional
 func placeOrder(id int64, quantity int) (*shop.Deduction, error) {
 	rules := policy()
-	if err := orders.Insert(&Order{ID: id, Quantity: quantity}); err != nil {
+	if err := orders.Insert(&Order{Id: id, Quantity: quantity}); err != nil {
 		return nil, err
 	}
 	result, err := inventory.Deduct(quantity)
 	if err != nil {
 		return nil, err
 	}
-	if result == nil || result.XID == "" || result.XID != seata.XID() {
+	if result == nil || result.XId == "" || result.XId != seata.XId() {
 		return nil, errors.New("missing or mismatched branch XID")
 	}
-	branch, err := shop.ReadBranch(result.XID, "mall_order")
+	branch, err := shop.ReadBranch(result.XId, "mall_order")
 	if err != nil {
 		return nil, err
 	}
-	if result.StockBranch.Database != "mall_product" || result.StockBranch.ID == "" || result.StockBranch.ID == branch.ID {
+	if result.StockBranch.Database != "mall_product" || result.StockBranch.Id == "" || result.StockBranch.Id == branch.Id {
 		return nil, errors.New("expected separate order and stock AT branches")
 	}
 	result.OrderBranch = &branch
@@ -104,7 +104,7 @@ func stock(c *gbl.Context) *shop.Stock {
 
 // @Get("/orders/{id}")
 func lookup(c *gbl.Context, id int64) *Order {
-	o, err := orders.GetByID(id)
+	o, err := orders.GetById(id)
 	if err != nil {
 		c.AbortWithStatusString(503, "database unavailable")
 	}

@@ -79,7 +79,7 @@ func deduct(c *gbl.Context, quantity int) shop.Deduction {
 	if subtle.ConstantTimeCompare([]byte(c.Header(demo.Header)), []byte(demo.Token())) != 1 {
 		c.AbortWithStatusString(403, "forbidden")
 	}
-	xid := seata.XID()
+	xid := seata.XId()
 	if quantity <= 0 || quantity > 1000000 || xid == "" {
 		c.AbortWithStatusString(400, "valid quantity and XID required")
 	}
@@ -94,7 +94,7 @@ func deduct(c *gbl.Context, quantity int) shop.Deduction {
 	if err != nil {
 		c.AbortWithStatusString(503, "stock branch not confirmed")
 	}
-	return shop.Deduction{Remaining: n, XID: xid, StockBranch: branch}
+	return shop.Deduction{Remaining: n, XId: xid, StockBranch: branch}
 }
 
 func main() {

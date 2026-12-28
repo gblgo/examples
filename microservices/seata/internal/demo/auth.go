@@ -11,8 +11,8 @@ import (
 	"github.com/gblgo/gbl/boot/config"
 )
 
-// Header carries the service credential separately from the transaction ID.
-// Header 指定服务凭据的请求头，凭据和事务 ID 分开传递。
+// Header carries the service credential separately from the transaction identifier.
+// Header 指定服务凭据的请求头，凭据和事务标识分开传递。
 const Header = "X-Branch-Token"
 
 // Token reads the shared credential from the latest validated configuration.
