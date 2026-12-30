@@ -3,7 +3,7 @@ gbl:
     name: stock-service
   server:
     port: 9822
-  cloud:
+  mq:
     rocketmq:
       enabled: true
       endpoint: 127.0.0.1:8081

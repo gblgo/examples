@@ -16,7 +16,7 @@ Follow the [workspace instructions](#run-from-sibling-checkouts) to build the ma
 | [Redis](redis/README.md) | Standalone, fixed replicas, Sentinel and Cluster failover |
 | [Zap + Lumberjack](logging/README.md) | Structured logging, redaction, access logs and file rotation |
 | [JWT + Casbin](security/README.md) | File and database policies, HTTP 401/403 |
-| [OSS + MinIO](storage/README.md) | Uploads, downloads, metadata, temporary links and deletion |
+| [OSS + MinIO](storage/README.md) | Separate clients and routes for uploads, downloads, metadata, temporary links and deletion |
 | [Swagger UI](swagger/README.md) | Validated OpenAPI, nested schemas and Swagger UI |
 | [Multi-service debugging](ide/README.md) | YAML completion and breakpoints in orders and inventory |
 
@@ -35,31 +35,29 @@ Use disposable deployments and fresh business data. Each guide records the check
 
 ## Planned module tags
 
-The 19 libraries and the CLI target `v0.2.0`. These 20 tags are planned and have not been published. All 11 examples pin the GBL modules they use to this version. The existing [core v0.1.1](https://github.com/gblgo/gbl/releases/tag/v0.1.1) and [CLI v0.1.0](https://github.com/gblgo/cli/releases/tag/v0.1.0) releases remain unchanged. Local builds used Go 1.27.5.
+The original 19 library modules and CLI `v0.2.0` have been published. The [RocketMQ example](rocketmq/README.md) now imports `github.com/gblgo/contrib/mq/rocketmq`. The existing `cloud-alibaba` tag `rocketmq/v0.2.0` remains available for legacy projects.
 
-Publish the tags in the order below in the official `gblgo` repositories. The CLI can be published independently. Before tagging a downstream module, run `go mod tidy` with `GOWORK=off` against the published dependencies, review the checksums and commit the changes. Check the dependencies and checksums in the 11 examples last. The examples do not need separate tags.
+| Repository | Next tag | Purpose |
+| --- | --- | --- |
+| contrib | `mq/rocketmq/v0.2.0` | First release at the new module path |
+| contrib | `storage/oss/v0.3.0` | Direct OSS API with an independent client |
+| contrib | `storage/minio/v0.3.0` | Direct MinIO API with an independent client |
+| cli | `v0.2.1` | Generate subscriptions for Contrib and existing Cloud Alibaba projects |
+| gbl | `boot/v0.2.1` (optional) | Improve missing-import diagnostics. Boot `v0.2.0` already supports the new adapter. |
 
-| Repository | Planned tags |
-| --- | --- |
-| gbl | `v0.2.0`, `boot/v0.2.0` |
-| cloud | `v0.2.0`, `client/v0.2.0` |
-| contrib | `database/v0.2.0`, `cache/redis/v0.2.0`, `observability/v0.2.0`, `orm/gorm/v0.2.0` |
-| contrib | `logging/zap/v0.2.0`, `security/jwt/v0.2.0`, `security/casbin/v0.2.0`, `swagger/v0.2.0` |
-| contrib | `storage/v0.2.0`, `storage/oss/v0.2.0`, `storage/minio/v0.2.0` |
-| cloud-alibaba | `nacos/v0.2.0`, `sentinel/v0.2.0`, `rocketmq/v0.2.0`, `seata/v0.2.0` |
-| cli | `v0.2.0` |
+The [storage example](storage/README.md) uses both adapters directly. Keep the old `storage/v0.2.0` tag for legacy applications. Use the workspace below until the new modules and CLI are published. After publication, disable the workspace and run `go mod tidy` and `go mod verify` in the RocketMQ and storage examples to record the public checksums. The examples do not need tags.
 
 ## Run from sibling checkouts
 
-Place the repositories above alongside `examples`. If you already have a workspace, run `go env GOWORK` to confirm that it points to the shared `go.work` file. For a new workspace, run the following PowerShell commands from the common parent directory. The version-specific replacements resolve `v0.2.0` from the local source directories before publication.
+Place `gbl`, `cli`, `cloud`, `cloud-alibaba` and `contrib` alongside `examples`. Remove obsolete `use` and `replace` entries for `cloud-alibaba/rocketmq` and the parent `contrib/storage` from an existing workspace. Also remove old `v0.2.0` replacements for the two storage adapters. If you already have a workspace, run `go env GOWORK` to confirm that it points to the shared `go.work` file. For a new workspace, run the following PowerShell commands from the common parent directory. The version-specific replacements resolve each dependency from its local directory before publication.
 
 ```powershell
 $modules = @(
     'gbl', 'gbl/boot', 'cloud', 'cloud/client',
     'contrib/database', 'contrib/orm/gorm', 'contrib/cache/redis', 'contrib/observability',
     'contrib/logging/zap', 'contrib/security/jwt', 'contrib/security/casbin', 'contrib/swagger',
-    'contrib/storage', 'contrib/storage/oss', 'contrib/storage/minio',
-    'cloud-alibaba/nacos', 'cloud-alibaba/sentinel', 'cloud-alibaba/rocketmq', 'cloud-alibaba/seata'
+    'contrib/storage/oss', 'contrib/storage/minio',
+    'cloud-alibaba/nacos', 'cloud-alibaba/sentinel', 'contrib/mq/rocketmq', 'cloud-alibaba/seata'
 )
 $env:GOWORK = Join-Path (Get-Location) 'go.work'
 if (!(Test-Path -LiteralPath $env:GOWORK)) {
@@ -68,7 +66,8 @@ if (!(Test-Path -LiteralPath $env:GOWORK)) {
 go work use ./cli
 foreach ($m in $modules) {
     go work use "./$m"
-    go work edit "-replace=github.com/gblgo/$m@v0.2.0=./$m"
+    $version = if ($m -like 'contrib/storage/*') { 'v0.3.0' } else { 'v0.2.0' }
+    go work edit "-replace=github.com/gblgo/$m@$version=./$m"
 }
 foreach ($app in 'alibaba', 'governance', 'database', 'redis', 'rocketmq', 'seata', 'logging', 'security', 'storage', 'swagger', 'ide') {
     go work use "./examples/microservices/$app"
@@ -85,4 +84,4 @@ The PATH change applies to this PowerShell session. In other terminals use the f
 
 Once the modules are published, use a separate directory with `GOWORK=off` and a fresh module cache. Install the matching CLI. Run `go mod tidy`, `go mod verify`, `gbl test ./...` and `gbl build .` in the example directory. For examples with multiple services, build each service from its main package directory. Inspect the resulting versions and sources with `go version -m`.
 
-The isolated build covered 19 library modules, the CLI and all 11 example modules. Each module used a separate source directory, `GOWORK=off` and a fresh shared cache. After fetching dependencies from the local file proxy for `v0.2.0` and third-party sources, we disabled the proxy and ran `go build -mod=readonly ./...` and `go mod verify` without local replacements. The isolated CLI also built 21 services and the key generation utility. Earlier checks covered SQLite and a two-service governance scenario with tracing, rate limits, timeouts, recovery and metrics. Verify remote tag resolution and published checksums at release time.
+Before the RocketMQ migration, the isolated build covered 19 library modules, the CLI and all 11 example modules. Each module used a separate source directory, `GOWORK=off` and a fresh shared cache. After fetching dependencies from the local file proxy for `v0.2.0` and third-party sources, we disabled the proxy and ran `go build -mod=readonly ./...` and `go mod verify` without local replacements. The isolated CLI also built 21 services and the key generation utility. Earlier checks covered SQLite and a two-service governance scenario with tracing, rate limits, timeouts, recovery and metrics. Verify remote tag resolution and published checksums at release time.

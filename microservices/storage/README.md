@@ -2,7 +2,15 @@
 
 [Prepare the workspace](../README.md#run-from-sibling-checkouts) · Go 1.27+
 
-Use a dedicated, existing test bucket. The walkthrough writes, overwrites and deletes `gbl-demo/hello.txt`. Grant only the access needed for this prefix. Use PowerShell 7 and choose one profile. Connect directly over loopback without a reverse proxy.
+Use a dedicated, existing test bucket. The walkthrough writes, overwrites and deletes `gbl-demo/hello.txt`. Grant only the access needed for this prefix. Use PowerShell 7. The example imports `github.com/gblgo/contrib/storage/oss` and `github.com/gblgo/contrib/storage/minio` directly. Use the workspace until both `v0.3.0` tags are available. Each package manages its own SDK, credentials and bucket. A single-provider application only imports the package it uses. Connect directly over loopback without a reverse proxy.
+
+| Profile | Enabled routes | Go calls |
+| --- | --- | --- |
+| `minio` (example default) | `/minio/objects/{name}` | [minio.Put, minio.Get and more](minio.go) |
+| `oss` | `/oss/objects/{name}` | [oss.Put, oss.Get and more](oss.go) |
+| `both` | Both route groups | [Two independent configurations](application-both.yaml) |
+
+The example returns HTTP 503 for a disabled adapter. A request never switches to a different bucket.
 
 ## MinIO
 
@@ -28,12 +36,36 @@ $env:OSS_ACCESS_KEY_SECRET = Read-Host 'OSS_ACCESS_KEY_SECRET' -MaskInput
 gbl run .
 ```
 
-## Requests
+## Enable both clients
 
-From a second terminal, upload text, inspect metadata and the link names, download the text and delete the object. The URLs grant five minutes of access. Never log them.
+Set both sets of credentials and the OSS bucket as shown above in the same terminal. Start the application once with the following commands. The [combined profile](application-both.yaml) uses a local MinIO endpoint. Adjust it for your environment.
 
 ```powershell
-$url = 'http://127.0.0.1:9823/objects/hello.txt'
+$env:GBL_PROFILES_ACTIVE = 'both'
+gbl run .
+```
+
+In another terminal send different content to the same key and verify both values before cleaning up. Use disposable buckets only.
+
+```powershell
+$base = 'http://127.0.0.1:9823'
+foreach ($name in 'minio', 'oss') {
+    $body = @{ text = "hello-$name" } | ConvertTo-Json
+    Invoke-RestMethod "$base/$name/objects/hello.txt" -Method Put -ContentType 'application/json' -Body $body
+}
+foreach ($name in 'minio', 'oss') {
+    $url = "$base/$name/objects/hello.txt"
+    if ((curl.exe -fsS $url) -cne "hello-$name") { throw "Unexpected content in $name" }
+    Invoke-RestMethod $url -Method Delete
+}
+```
+
+## Requests
+
+Use `/oss/objects/hello.txt` for OSS. From a second terminal, upload text, inspect metadata and the link names, download the text and delete the object. The URLs grant five minutes of access. Never log them.
+
+```powershell
+$url = 'http://127.0.0.1:9823/minio/objects/hello.txt'
 Invoke-RestMethod $url -Method Put -ContentType 'application/json' -Body '{"text":"hello"}'
 Invoke-RestMethod "$url/metadata"
 $links = Invoke-RestMethod "$url/links"

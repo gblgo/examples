@@ -3,7 +3,7 @@ module github.com/gblgo/examples/microservices/rocketmq
 go 1.27
 
 require (
-	github.com/gblgo/cloud-alibaba/rocketmq v0.2.0
+	github.com/gblgo/contrib/mq/rocketmq v0.2.0
 	github.com/gblgo/gbl v0.2.0
 	github.com/gblgo/gbl/boot v0.2.0
 	go.etcd.io/bbolt v1.5.1

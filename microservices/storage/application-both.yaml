@@ -1,0 +1,14 @@
+gbl:
+  storage:
+    minio:
+      enabled: true
+      endpoint: 127.0.0.1:9000
+      bucket: gbl-demo
+      region: us-east-1
+      secure: false
+    oss:
+      enabled: true
+      region: cn-hangzhou
+      # Provide the name of a dedicated bucket through GBL_STORAGE_OSS_BUCKET.
+      # 通过 GBL_STORAGE_OSS_BUCKET 指定专用的示例桶。
+      bucket: ""

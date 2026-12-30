@@ -3,9 +3,8 @@ module github.com/gblgo/examples/microservices/storage
 go 1.27
 
 require (
-	github.com/gblgo/contrib/storage v0.2.0
-	github.com/gblgo/contrib/storage/minio v0.2.0
-	github.com/gblgo/contrib/storage/oss v0.2.0
+	github.com/gblgo/contrib/storage/minio v0.3.0
+	github.com/gblgo/contrib/storage/oss v0.3.0
 	github.com/gblgo/gbl v0.2.0
 )
 

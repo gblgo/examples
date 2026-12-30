@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/gblgo/cloud-alibaba/rocketmq"
+	"github.com/gblgo/contrib/mq/rocketmq"
 	"github.com/gblgo/examples/microservices/rocketmq/events"
 	"github.com/gblgo/gbl"
 )
