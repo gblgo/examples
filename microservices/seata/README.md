@@ -237,6 +237,50 @@ Seata Go v2.2.0 can retain a rollback flag when an XA connection is reused. In t
 
 Seata Go v2.2.0 复用 XA 连接时可能保留上一次的回滚标记。MySQL 实测连续回滚后分支仍为 `ACTIVE`，下一笔订单返回 503。配置 `mode: xa` 时，GBL 在连接归还时关闭它，范围仅限共享数据源的默认主库或 Seata 独立连接池。此策略覆盖该池的空闲连接数和连接寿命设置，增加建连开销。最大连接数仍生效，已借出的事务连接不会被中断。读库、命名数据源和其他模式保留原池配置。
 
-These runs exercised new work before and after failover. They did not stop a coordinator mid-transaction or restart the application during compensation.
+## Interrupt an active transaction · 事务中途切主与进程重启
 
-本轮在选主前后分别发起新事务，未在事务进行中停掉协调器，也未在补偿期间重启应用。
+Use disposable databases with stock 10. Repeat separately for MySQL AT, PostgreSQL AT and the two XA profiles. In the local exercise an HTTP relay held the successful stock reply before the order service could decide the transaction. The client timeout was raised to 50 seconds while the global timeout stayed at 15 seconds. Confirm phase one in the databases before stopping a process.
+
+使用全新的测试库，初始库存 10，分别运行 MySQL 和 PostgreSQL 的 AT、XA 示例。本次联调用临时 HTTP 代理暂扣库存服务的成功响应，使订单服务尚未发起全局决策。客户端超时设为 50 秒，全局事务仍为 15 秒。停机前先核对两库第一阶段状态。
+
+| Request / 请求 | Action / 操作 | Observed result / 实测 |
+| --- | --- | --- |
+| `POST /orders/1/2` | Commit normally / 正常提交 | 200, stock / 库存 8 |
+| `POST /orders/2/1` | Stop the TC leader after phase one and release the response after re-registration / 两分支完成第一阶段后停主，资源重新登记后放行响应 | 503, then rollback confirmed / 结果待确认，事后核对已回滚 |
+| `POST /orders/3/1` | Restore the first TC, check all three members, stop both services after phase one and stop the new leader / 恢复首任主节点并检查三节点，在第一阶段结束后停掉两个应用和新主节点 | The request disconnected. Two branches remained pending until restart / 请求中断，重启前仍有两个待处理分支 |
+| `POST /orders/4/1` and `POST /orders/5/99` | Restart the services against the same databases, verify cleanup and send new requests / 使用原数据库重启服务，核对清理结果后再发新请求 | 200, 409. Orders 1 and 4, stock 7 / 仅订单 1、4，库存 7 |
+
+For AT, check the same XID in each `undo_log` before failure. For XA, check two prepared branches with `XA RECOVER` or `pg_prepared_xacts`. After recovery all four scenarios had no remaining entries. HTTP 503 or a disconnect alone cannot tell you whether to retry an order.
+
+AT 停机前在两库 `undo_log` 中核对同一个 XID。XA 通过 `XA RECOVER` 或 `pg_prepared_xacts` 核对两个预备分支。恢复后四组均无残留记录。仅凭 503 或连接中断无法决定是否重发订单。
+
+### Restart while one TC is offline · 单节点停机时重启应用
+
+Seata Go v2.2.0 can pick an unavailable seed on cold start. Use the full membership check by default. When an operator has confirmed one specific outage, pass that endpoint explicitly. The two remaining views must agree on term and leader. The script reads metadata and prints client addresses without editing any configuration.
+
+Seata Go v2.2.0 冷启动可能选到不可用的地址。默认执行完整三节点检查。仅在明确知道哪个节点已停机时指定该端点，两个存活节点必须认可同一任期和主节点。脚本只读取元数据并输出客户端地址，不修改配置。
+
+```powershell
+# Replace the offline endpoint with the actual stopped TC.
+# 按本次停机情况填写明确离线的 TC。
+./verify-raft.ps1 -Credential $credential -NamingServer 'http://127.0.0.1:18081' -Coordinators @('127.0.0.2:18091','127.0.0.2:18092','127.0.0.2:18093') -OfflineCoordinator '127.0.0.2:18092'
+```
+
+Set `seata.registry.raft.server-addr` in the private **client** file to the two verified endpoints before restarting. Leave server membership intact. Restore the three client addresses after the full membership check succeeds. Preserve application identifiers, transaction groups and databases throughout recovery.
+
+重启前将客户端私有配置的 `seata.registry.raft.server-addr` 临时改为检查通过的两个端点。保持服务端成员配置不变。完整三节点检查通过后再恢复客户端的三个地址。恢复期间保持应用标识、事务组和业务数据库不变。
+
+### Restart results for TCC and Saga · TCC 与 Saga 重启结果
+
+The TCC and Saga demos keep business reservations in memory. This separate crash drill used durable MySQL reservation records and the SDK's MySQL Saga store. TCC received the cancellation callback after restart and released the original reservation. Reloading a completed Saga via `ForwardSaga` preserved its two step records without repeating the demo payment.
+
+TCC 和 Saga 示例的业务预留保存在内存中。本次另用 MySQL 持久化业务预留，并启用 SDK 的 MySQL 状态存储。重启后，TCC 收到取消回调并释放原预留。通过 `ForwardSaga` 重新加载已完成的 Saga 后仍只有两条步骤记录，未重复执行示例支付。
+
+| Crash point / 停机位置 | Outcome with Seata Go v2.2.0 / 实测结果 |
+| --- | --- |
+| After TCC Try, before the global decision / TCC 预留后、全局决策前 | The restarted process received Cancel and changed the matching branch from `held` to `released` / 重启后收到取消回调，原分支预留已释放 |
+| Saga stopped before payment completed / Saga 支付过程中停机 | `Reserve=SU`, `Pay=RU`, `is_running=1`. The reservation remained `held` after 60 seconds. The local recovery probe returned 503 when `CompensateSaga` was called / 等待 60 秒后仍占用预留，显式补偿也未通过 |
+
+**Interrupted Saga compensation did not pass with Seata Go v2.2.0.** The process stopped after `Reserve` succeeded, with `Pay` running. After 60 seconds of SDK retries, explicit compensation still returned a recovery conflict. The workflow stayed at `RU` and the reservation remained held. Reconcile the payment provider, reservation, state history and TC before intervening. Never replay a payment solely because a call failed or clear a recovery lock by hand.
+
+**Seata Go v2.2.0 的中断补偿验收未通过。** 在 `Reserve` 成功、`Pay` 执行中时停掉进程，重启后等待 60 秒再显式补偿，SDK 仍提示其他执行者正在恢复，拒绝补偿。状态机仍为 `RU`，预留仍处于占用状态。应先核对支付渠道、业务预留、状态机历史和 TC 决策。不要仅因请求失败而重发支付，也不要手工清除恢复锁。
