@@ -1,0 +1,10 @@
+gbl:
+  datasource:
+    enabled: true
+    driver: sqlite
+    # The demo account only needs read access to existing policy rows.
+    # 示例只需读取已有策略，连接以只读方式打开。
+    dsn: "file:.local/policy.db?mode=ro"
+  security:
+    casbin:
+      policy: database
