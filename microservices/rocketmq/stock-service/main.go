@@ -26,6 +26,9 @@ func reserve(ctx context.Context, order events.Order) error {
 	if err != nil {
 		return err
 	}
+	// A repeated delivery can be acknowledged without another stock deduction.
+	// 重复投递可以正常确认，日志中的 applied=false 表示没有再次扣减库存。
+	gbl.Info("Stock event processed", "orderId", order.Id, "attempt", meta.Attempt, "applied", applied)
 	if applied && failAfterCommit() {
 		return errors.New("demo: lost acknowledgment after commit")
 	}
