@@ -6,7 +6,7 @@ The order service publishes JSON events. The stock service receives them through
 
 Use matching versions of the CLI, GBL, Boot and the [RocketMQ adapter](https://github.com/lutme/cloud-alibaba/blob/main/rocketmq/README.md) from this workspace. Follow the [Apache RocketMQ quick start](https://rocketmq.apache.org/docs/quickStart/01quickstart/) to launch NameServer, Broker and Proxy. In an isolated environment, create the normal topic `GBL_Orders` and consumer group `GBL_Stock`. The example's `endpoint` points to the Proxy gRPC port and defaults to `127.0.0.1:8081`.
 
-Run the following PowerShell commands from this directory. Use the SSL environment setting shown here only for a local plaintext test proxy. For other environments, match the SDK transport settings to the proxy.
+The following PowerShell commands require local test files. For a fresh checkout, [verify manually](#verify-manually). Use the SSL environment setting shown here only for a local plaintext test proxy. For other environments, match the SDK transport settings to the proxy.
 
 ```powershell
 $env:GOWORK = (Resolve-Path ../../../go.work).Path
@@ -24,7 +24,7 @@ $env:GBL_ROCKETMQ_TEST_PROXY = '127.0.0.1:8081'
 go test -count=1 -v -timeout 135s ./acceptance
 ```
 
-The [acceptance test](acceptance/rocketmq_test.go) publishes real messages. Use a fresh topic and consumer group with no other producers or consumers. The test accepts only a loopback address, allocates temporary directories and ports, and stops the services when it finishes. You manage the external RocketMQ instance and topic. The test suite skips the cross-process test unless both acceptance variables are set.
+The acceptance test publishes real messages. Use a fresh topic and consumer group with no other producers or consumers. The test accepts only a loopback address, allocates temporary directories and ports, and stops the services when it finishes. You manage the external RocketMQ instance and topic. The test suite skips the cross-process test unless both acceptance variables are set.
 
 ## Verify manually
 

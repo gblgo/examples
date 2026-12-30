@@ -82,7 +82,9 @@ The first order returns 200. The second exceeds available stock, and the third r
 
 ## Reproduce the integration test
 
-The [acceptance test](acceptance/seata_test.go) requires dedicated local MySQL and Seata Server instances. The test account needs permission to create and drop temporary databases prefixed with `gblseata` and work with their tables. The test only drops the two randomly named databases it successfully creates. It uses a proxy to simulate a lost acknowledgment and forcibly stops the order process it started. Keep it isolated from business environments.
+These commands require local test files. For a fresh checkout, follow the MySQL AT walkthrough above.
+
+The acceptance test requires dedicated local MySQL and Seata Server instances. The test account needs permission to create and drop temporary databases prefixed with `gblseata` and work with their tables. The test only drops the two randomly named databases it successfully creates. It uses a proxy to simulate a lost acknowledgment and forcibly stops the order process it started. Keep it isolated from business environments.
 
 Run the following PowerShell commands in this directory. Replace the placeholders with credentials for the dedicated test account. Each service runs in its own temporary directory. The test supplies ports, service credentials and database names.
 

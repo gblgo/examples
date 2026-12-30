@@ -13,7 +13,7 @@ curl http://127.0.0.1:9841/count
 
 The first two requests return `{"id":42,"name":"Ada"}`. The PATCH handler calls a custom `@Update` method inside `@Transactional` and reads Grace back with `GetById` in the same transaction. Starting with an empty database, the final `Count()` returns `1`. Press Ctrl+C to stop.
 
-Run `gbl test -tags=gbl_acceptance -race -count=1 -v .` from this directory. The in-memory SQLite test covers BaseMapper, all four SQL annotations, commit after a handled error, rollback on a returned error, rollback on explicit and automatic panics, and nested savepoints. Plain `go test` skips proxy generation.
+If you have the local acceptance test, run `gbl test -tags=gbl_acceptance -race -count=1 -v .` from this directory. The in-memory SQLite test covers BaseMapper, all four SQL annotations, commit after a handled error, rollback on a returned error, rollback on explicit and automatic panics, and nested savepoints. Plain `go test` skips proxy generation.
 
 ## Switch databases
 

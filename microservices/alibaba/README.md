@@ -8,6 +8,8 @@ The `go.mod` file pins release candidates. To resolve them locally, place `gbl`,
 
 ## Stage 3 acceptance test
 
+The automated check requires local test files. For a fresh checkout, follow [the manual setup](#start-the-order-and-user-services) after starting Nacos.
+
 Install JDK 17 and Maven. Use a dedicated local Nacos server with configuration and naming services enabled. The default ports are 8848 and 9848. Skip the Docker step if you already have a test server. Start each command sequence from the common parent directory.
 
 To run Nacos in a container, use PowerShell 7. This configuration publishes ports only on the loopback interface and is intended for local tests.
