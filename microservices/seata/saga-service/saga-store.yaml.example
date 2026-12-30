@@ -1,0 +1,7 @@
+# Supply the path to a protected copy with GBL_CLOUD_SEATA_SAGA_CONFIG.
+# 使用 GBL_CLOUD_SEATA_SAGA_CONFIG 指向受保护的配置副本。
+store_enabled: true
+store_type: mysql
+store_dsn: ""
+tc_enabled: true
+saga_branch_register_enable: true
