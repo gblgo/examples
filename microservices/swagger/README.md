@@ -19,6 +19,16 @@ curl -fsS http://127.0.0.1:9824/health
 - `POST /users/preview` uses only `doc` and `example` tags. Send `id`, `username` and `active`. The JSON response uses `Id`, `Username` and `Active`. 用户预览无需 `json` 标签，输入按首字母小写绑定，输出保留 Go 字段名。
 - `GET /health` returns `ok` even though `@Hidden` omits it from the document. 隐藏文档条目不会关闭路由，访问控制需另外配置。
 
+## Shared models · 模型复用
+
+Open `/openapi.json` in the [Swagger example](https://github.com/gblgo/examples/tree/main/microservices/swagger). The response for `GET /users` references `UserPage`, whose `Items.items` points to `#/components/schemas/User`. Compare it with `POST /users/preview`, which uses the same response model.
+
+打开 [Swagger 示例](https://github.com/gblgo/examples/tree/main/microservices/swagger) 的 `/openapi.json`。`GET /users` 的响应引用 `UserPage`，其中 `Items.items` 指向 `#/components/schemas/User`。对比 `POST /users/preview`，两个接口复用同一响应模型。
+
+```bash
+curl -fsS http://127.0.0.1:9824/users
+```
+
 ## Reserved routes · 保留路由
 
 Try changing `@Get("/health")` in [main.go](main.go) to `@Post("/swagger/health")` and restart with `gbl run .`. Startup fails even with `@Hidden`. Restore the original annotation before continuing.
