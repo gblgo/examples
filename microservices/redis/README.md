@@ -52,3 +52,40 @@ For a read-splitting check, refill the key, wait for replication and repeat the 
 In a dedicated Sentinel test deployment, perform a planned failover, wait for a new primary and repeat the four requests without restarting GBL. A brief error during promotion is possible. Fixed addresses do not track promotions.
 
 在隔离的哨兵测试环境执行计划切主，确认新主节点就绪后，不重启应用再次执行上述四次请求。切换期间可能短暂失败。固定主从模式需手动更新地址。
+
+## Cluster failover · 集群主节点故障转移
+
+Run the `cluster` profile against a disposable [Redis Cluster](https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/) with three primaries and three replicas. Start with an empty demo key. Use a surviving seed for the commands below. Substitute your own ports. The key expires after one minute.
+
+在隔离的 [Redis Cluster](https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/) 三主三从环境使用 `cluster` 配置，先确保示例键不存在。下列命令使用仍在线的入口节点，端口按实际部署调整。示例键在一分钟后过期。
+
+For a new local cluster, first start six empty Redis processes with `cluster-enabled yes`, one directory and port per process. Run the following command once. Skip it for an existing cluster.
+
+本机新建集群时，先启动六个空 Redis 实例，启用 `cluster-enabled yes`，每个进程使用独立目录和端口。下面的建群命令只需执行一次，已有集群跳过此步。
+
+```sh
+redis-cli --cluster create 127.0.0.1:7000 127.0.0.1:7001 127.0.0.1:7002 \
+  127.0.0.1:7003 127.0.0.1:7004 127.0.0.1:7005 --cluster-replicas 1
+```
+
+```sh
+curl http://127.0.0.1:9823/users/42
+redis-cli -p 7000 CLUSTER KEYSLOT gbl:demo:users:42
+redis-cli -p 7000 CLUSTER NODES
+redis-cli -p 7000 CLUSTER INFO
+```
+
+Confirm that the replica has the value before stopping the primary that owns the slot. Check `CLUSTER NODES` again until the former replica owns that slot and `CLUSTER INFO` reports `cluster_state:ok`. Leave the application running. Complete the checks before expiry.
+
+确认副本已同步该键，再停掉持有对应槽的主进程。重新查看 `CLUSTER NODES`，等原副本接管该槽且 `CLUSTER INFO` 返回 `cluster_state:ok`。保持应用运行，在键过期前执行下列验证。
+
+```sh
+curl http://127.0.0.1:9823/users/42/primary
+curl -X DELETE http://127.0.0.1:9823/users/42
+curl -i http://127.0.0.1:9823/users/42/primary
+curl http://127.0.0.1:9823/users/42
+```
+
+In the local run, the community Windows MSYS2 build of Redis 8.12.2 moved slot 6145 from 7001 to 7003. The responses were `user-42`, `1`, HTTP 404 and `user-42`. Restarting 7001 with its original node configuration made it a replica of 7003. Confirm the new relationship using `INFO replication`. Slot owners and election time can vary. Asynchronous replication can lose the most recent writes.
+
+本次使用 Redis 8.12.2 的 Windows MSYS2 社区构建版，实测槽 6145 从 7001 切换至 7003。响应依次为 `user-42`、`1`、HTTP 404 和 `user-42`。使用原节点配置重启 7001 后，通过 `INFO replication` 确认它已成为 7003 的副本。实际槽分配和选举耗时可能不同，异步复制可能丢失尚未同步的写入。
