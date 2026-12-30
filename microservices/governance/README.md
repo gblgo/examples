@@ -4,14 +4,12 @@ The order service calls the user service through the global client variable `use
 
 For a containerized setup, follow the [Docker Compose and Kubernetes deployment guide](deploy/README.md).
 
-## Custom queue · 自定义异步队列
+## Custom queue
 
 Start `gbl run .` separately in `user-service` and `order-service`.
 For header checks alone, set `GBL_OBSERVABILITY_OTEL_ENABLED=false` in both
 shells before launch. The [queue](order-service/queue.go) uses `@Async` to
 bind each callback and `@Worker` to detach the loop from its first caller.
-
-分别在 `user-service` 和 `order-service` 执行 `gbl run .`。仅验证请求头时，可在两个终端启动前设置 `GBL_OBSERVABILITY_OTEL_ENABLED=false`。`@Async` 在提交时为每个回调保存快照。`@Worker` 避免常驻循环继承启动者的请求头。
 
 ```bash
 curl -H "X-Request-Id: order-a" http://127.0.0.1:9811/queued/42
@@ -22,8 +20,6 @@ curl -H "X-Request-Id: auto" http://127.0.0.1:9811/async/45
 
 Expect `order-a`, `order-b`, no `requestId`, then `auto` from the built-in
 `WaitGroup.Go` example. Stop both services with Ctrl+C.
-
-前两次响应的 `requestId` 分别为 `order-a`、`order-b`，第三次没有该字段。最后一次使用 `WaitGroup.Go` 自动传播并得到 `auto`。按 Ctrl+C 停止两个进程。
 
 ## Run the two-service acceptance test
 
