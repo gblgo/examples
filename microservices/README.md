@@ -6,19 +6,34 @@ Each application starts with `gbl.Run()`. Use a CLI built from the matching sour
 
 | Example | What it covers |
 | --- | --- |
-| [Alibaba](alibaba/README.md) | Nacos server lists, configuration reload and Go/Java discovery · Nacos 多节点与动态配置 |
+| [Alibaba](alibaba/README.md) | Nacos election, configuration reload and Go/Java discovery · Nacos 选主、动态配置与跨语言发现 |
 | [Governance](governance/README.md) | Declarative clients, rate limiting, circuit breakers, metrics and tracing |
 | [Deployment](governance/deploy/README.md) | Docker Compose, Kubernetes, health probes and rolling updates |
-| [Database](database/README.md) | SQLite, MySQL and local transactions · SQLite、MySQL 与本地事务 |
-| [PostgreSQL](database/postgres/README.md) | Independent reporting, two streaming standbys and routing checks · 多数据源、一主两备读写分离与路由验证 |
+| [Database](database/README.md) | SQLite, MySQL GTID replication and local transactions · SQLite、MySQL 主从复制与本地事务 |
+| [PostgreSQL](database/postgres/README.md) | Reporting, standby promotion and reconnection · 多数据源、一主两备读写分离与切主重连 |
 | [Seata](seata/README.md) | MySQL and PostgreSQL AT/XA, [TCC](seata/tcc-service) and [Saga](seata/saga-service) · Raft 主节点切换、跨库回滚、业务预留与补偿 |
-| [RocketMQ](rocketmq/README.md) | Multi-proxy publishing, consumption and deduplication · 多 Proxy 与消费去重 |
-| [Redis 缓存](redis/README.md) | Standalone, fixed replicas, Sentinel failover and Redis Cluster · 单机、固定主从、哨兵切主与集群读写分离 |
+| [RocketMQ](rocketmq/README.md) | Proxy and Broker failover, delivery and deduplication · Proxy 与 Broker 切换、消息投递与去重 |
+| [Redis 缓存](redis/README.md) | Standalone, fixed replicas, Sentinel and Cluster failover · 单机、固定主从、哨兵与集群切主 |
 | [Zap + Lumberjack 日志](logging/README.md) | Structured logging, redaction, access logs and file rotation |
 | [JWT + Casbin 认证与授权](security/README.md) | File and database policies, HTTP 401/403 · 文件与数据库策略验证 |
 | [OSS + MinIO 对象存储](storage/README.md) | Uploads, downloads, metadata, temporary links and deletion |
 | [Swagger UI 接口文档](swagger/README.md) | Validated OpenAPI, nested schemas and Swagger UI · 嵌套模型与文档校验 |
 | [IDE 双服务调试](ide/README.md) | YAML completion and breakpoints in orders and inventory |
+
+## Failover exercises · 故障切换演练
+
+Use disposable deployments and fresh business data. Each guide records the checks before and after the failure. These local runs used separate processes on a single host.
+
+请在可丢弃的独立环境中使用全新业务数据。各示例记录了故障前后的验证步骤。本轮在同一台主机上运行多个独立进程。
+
+| Exercise / 场景 | Evidence / 核对依据 |
+| --- | --- |
+| [Nacos](alibaba/README.md) | Configuration leader term, new service address and stock refresh / 配置组选主、地址变化和库存刷新 |
+| [RocketMQ](rocketmq/README.md) | Broker epoch, order recovery and deduplication / Broker 任期、积压订单与去重 |
+| [MySQL](database/README.md) | GTID, two replica counters and reader fallback / GTID、双从查询计数和回主 |
+| [Seata](seata/README.md) | Resource registration, SQL outcomes and callbacks / 资源重新登记、数据库结果与回调 |
+| [PostgreSQL](database/postgres/README.md) | Primary promotion, application reconnection and WAL replay / 主库提升、应用重连和 WAL 回放 |
+| [Redis Cluster](redis/README.md) | Slot takeover and former primary rejoining as a replica / 槽接管与旧主降为副本 |
 
 ## Local release candidates
 
