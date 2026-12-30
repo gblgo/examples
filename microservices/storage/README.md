@@ -53,3 +53,26 @@ Invoke-RestMethod $url -Method Delete
 Expect `uploaded`, `Size` 5, `get` and `put`, `hello` and `deleted`. Stop with Ctrl+C and close the terminals. If interrupted, remove only the demo object from the test bucket.
 
 预期依次得到 `uploaded`、大小 5 字节、`get` 和 `put` 两个字段名、`hello` 以及 `deleted`。按 Ctrl+C 停止并关闭终端。若中途退出，请在测试桶中清理本次创建的示例对象。
+
+## Exercise signed URLs on MinIO · 实际访问 MinIO 预签名地址
+
+Run this **before** the delete command above. Keep the same object key and use PowerShell 7. The commands check content without printing either signed URL.
+
+在上面的删除命令**之前**执行以下 PowerShell 7 命令。沿用同一个对象键，核对内容时不打印签名地址。
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$before = Invoke-WebRequest -Uri $links.get
+if ([Text.Encoding]::UTF8.GetString($before.RawContentStream.ToArray()) -cne 'hello') { throw 'Initial download failed' }
+$bytes = [Text.Encoding]::UTF8.GetBytes('GBL 海蓝')
+$null = Invoke-WebRequest -Method Put -Uri $links.put -Body $bytes -ContentType 'application/octet-stream'
+if ((Invoke-RestMethod "$url/metadata").size -ne $bytes.Length) { throw 'Unexpected size' }
+foreach ($target in @($url, $links.get)) {
+    $result = Invoke-WebRequest -Uri $target
+    if (![Linq.Enumerable]::SequenceEqual[byte]($bytes, $result.RawContentStream.ToArray())) { throw 'Content mismatch' }
+}
+```
+
+The local MinIO exercise uploaded `hello` (5 bytes), downloaded it through a signed GET, then overwrote the same key through a signed PUT with `GBL 海蓝` (10 UTF-8 bytes). Both the application and the signed GET returned the new content. After deletion the SDK reported `NoSuchKey`. Use a disposable private bucket and keep the signed links out of logs.
+
+本机 MinIO 实测先上传 `hello`（5 字节），通过预签名 GET 下载，再用预签名 PUT 将同一个对象覆盖为 `GBL 海蓝`（UTF-8 编码 10 字节）。应用和预签名 GET 均能读到新内容，删除后 SDK 返回 `NoSuchKey`。请使用专用私有桶，避免把签名链接写入日志。

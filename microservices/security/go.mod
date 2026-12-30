@@ -3,9 +3,9 @@ module github.com/gblgo/examples/microservices/security
 go 1.27
 
 require (
-	github.com/gblgo/contrib/security/casbin v0.1.0-rc.1
-	github.com/gblgo/contrib/security/jwt v0.1.0-rc.1
-	github.com/gblgo/gbl v0.1.0-rc.1
+	github.com/gblgo/contrib/security/casbin v0.2.0
+	github.com/gblgo/contrib/security/jwt v0.2.0
+	github.com/gblgo/gbl v0.2.0
 )
 
 require (
@@ -17,8 +17,8 @@ require (
 	github.com/casbin/gorm-adapter/v3 v3.41.0 // indirect
 	github.com/casbin/govaluate v1.10.1-0.20261119145852-7973ae37dc38 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
-	github.com/gblgo/contrib/database v0.1.0-rc.1 // indirect
-	github.com/gblgo/gbl/boot v0.1.0-rc.1 // indirect
+	github.com/gblgo/contrib/database v0.2.0 // indirect
+	github.com/gblgo/gbl/boot v0.2.0 // indirect
 	github.com/glebarez/go-sqlite v1.22.0 // indirect
 	github.com/glebarez/sqlite v1.11.0 // indirect
 	github.com/go-sql-driver/mysql v1.9.3 // indirect

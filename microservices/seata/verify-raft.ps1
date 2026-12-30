@@ -7,7 +7,8 @@ param(
     [string]$NamingServer = 'http://127.0.0.1:8081',
     [string[]]$Coordinators = @('127.0.0.1:8091', '127.0.0.1:8092', '127.0.0.1:8093'),
     [string]$Group = 'default',
-    [ValidateRange(1, 300)][int]$TimeoutSeconds = 60
+    [ValidateRange(1, 300)][int]$TimeoutSeconds = 60,
+    [string]$OfflineCoordinator
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,7 +19,13 @@ if (!$login.IsLoopback -or $login.Scheme -ne 'http' -or $login.UserInfo) {
     throw 'Use the local NamingServer HTTP endpoint for this demo.'
 }
 $expected = @($Coordinators | Sort-Object -Unique)
-if ($expected.Count -ne 3) { throw 'Specify three distinct TC metadata endpoints.' }
+if ($Coordinators.Count -ne 3 -or $expected.Count -ne 3) { throw 'Specify three distinct TC metadata endpoints.' }
+if ($OfflineCoordinator -and $OfflineCoordinator -notin $expected) {
+    throw 'The offline TC must be one of the three configured endpoints.'
+}
+# Omit a known outage only for a controlled restart. Never infer an outage from a timeout.
+# 仅在受控重启时排除明确停机的节点。不能根据单次请求超时推断节点已停机。
+$seeds = @($expected | Where-Object { $_ -ne $OfflineCoordinator })
 foreach ($address in $expected) {
     $uri = [uri]"http://$address"
     if (!$uri.IsLoopback -or $uri.Authority -ne $address) {
@@ -44,26 +51,32 @@ try {
 $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
 $groupName = [uri]::EscapeDataString($Group)
 do {
-    $views = foreach ($address in $expected) {
+    $views = foreach ($address in $seeds) {
         try {
             $url = "http://$address/metadata/v1/cluster?group=$groupName"
             $view = Invoke-RestMethod -Uri $url -Headers @{Authorization = $auth.data} -TimeoutSec 3 -MaximumRedirection 0
             $members = @($view.nodes | Where-Object { $_.group -eq $Group -and $_.role -in 'LEADER', 'FOLLOWER' })
             $controls = @($members | ForEach-Object { "$($_.control.host):$($_.control.port)" } | Sort-Object -Unique)
             $leader = @($members | Where-Object role -eq 'LEADER')
-            if ($view.storeMode -eq 'raft' -and $view.term -gt 0 -and $leader.Count -eq 1 -and
-                $controls.Count -eq $expected.Count -and !(Compare-Object $expected $controls)) {
-                "$($view.term) $($leader[0].control.host):$($leader[0].control.port)"
+            if ($view.storeMode -ne 'raft' -or $view.term -le 0 -or $leader.Count -ne 1) { continue }
+            $primary = "$($leader[0].control.host):$($leader[0].control.port)"
+            if ($primary -notin $seeds -or $members.Count -ne $controls.Count) { continue }
+            # A stopped follower can remain in the membership returned by the TC.
+            # TC 返回的成员列表中可能仍有已停机的跟随节点。
+            $active = @($controls | Where-Object { $_ -ne $OfflineCoordinator })
+            if ($active.Count -eq $seeds.Count -and !(Compare-Object $seeds $active)) {
+                "$($view.term) $primary"
             }
         } catch {
             Write-Verbose "Metadata unavailable at $address"
         }
     }
-    if (@($views).Count -eq 3 -and @($views | Sort-Object -Unique).Count -eq 1) {
+    if (@($views).Count -eq $seeds.Count -and @($views | Sort-Object -Unique).Count -eq 1) {
         Write-Output "Raft metadata ready (term and leader) $($views[0])"
+        if ($OfflineCoordinator) { Write-Output "Temporary client server-addr: $($seeds -join ',')" }
         return
     }
     Start-Sleep -Seconds 1
 } while ([DateTime]::UtcNow -lt $deadline)
 
-throw 'The three TCs do not yet advertise the same membership, term and leader. Check the group and metadata ports.'
+throw 'The selected TCs do not agree on active members, term and leader. Check the group and metadata ports.'

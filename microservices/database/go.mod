@@ -3,10 +3,10 @@ module github.com/gblgo/examples/microservices/database
 go 1.27
 
 require (
-	github.com/gblgo/contrib/database v0.1.0-rc.1
-	github.com/gblgo/contrib/orm/gorm v0.1.0-rc.1
-	github.com/gblgo/gbl v0.1.0-rc.1
-	github.com/gblgo/gbl/boot v0.1.0-rc.1
+	github.com/gblgo/contrib/database v0.2.0
+	github.com/gblgo/contrib/orm/gorm v0.2.0
+	github.com/gblgo/gbl v0.2.0
+	github.com/gblgo/gbl/boot v0.2.0
 )
 
 require (

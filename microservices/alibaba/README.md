@@ -4,7 +4,9 @@ The order service calls `users.GetUser(id)` using only the name of the downstrea
 
 The Nacos SDK caches instances. Each HTTP attempt calls `SelectOneHealthyInstance`. The SDK uses weighted random selection, so consecutive requests may reach the same instance. Use positive integer weights.
 This example uses Go 1.27.5, Nacos Server 3.2.4, nacos-sdk-go v2.3.6 and GBL modules from the same workspace.
-The `go.mod` file pins release candidates. To resolve them locally, place `gbl`, `cli`, `cloud`, `cloud-alibaba` and `examples` under a common parent and follow the [workspace setup](../README.md#run-from-sibling-checkouts).
+The `go.mod` file pins the GBL modules to `v0.2.0`. Until publication, place `gbl`, `cli`, `cloud`, `cloud-alibaba`, `contrib` and `examples` under a common parent and follow the [workspace setup](../README.md#run-from-sibling-checkouts).
+
+示例依赖的 GBL 模块统一为 `v0.2.0`。发布前请按[工作区说明](../README.md#run-from-sibling-checkouts)配置同级仓库并构建配套 CLI。
 
 ## Stage 3 acceptance test
 
