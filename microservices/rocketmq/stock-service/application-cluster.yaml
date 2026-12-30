@@ -1,0 +1,9 @@
+gbl:
+  cloud:
+    rocketmq:
+      # Both gRPC proxies must serve the same RocketMQ cluster.
+      # 两个 gRPC Proxy 必须属于同一个 RocketMQ 集群。
+      endpoint: ""
+      endpoints:
+        - 127.0.0.1:8081
+        - 127.0.0.1:8082

@@ -42,3 +42,22 @@ The stock service stores reservations in bbolt using the order identifier as a u
 ## Test coverage
 
 The local test used Windows amd64, Go 1.27.5, Apache RocketMQ 5.5.1, Go SDK v5.1.4, JDK 17 and bbolt v1.5.1. It ran an isolated NameServer, one Broker and a local Proxy serving gRPC over loopback. The CLI built both services with race detection. A temporary test entry point called `gbl.Shutdown`. Two publications and one redelivery produced three handler calls and one stock deduction. No further delivery arrived in the 17 seconds after acknowledgment. Multi-node failover was outside the test scope.
+
+## Multiple proxies · 多 Proxy
+
+Update the [producer](order-service/application-cluster.yaml) and [consumer](stock-service/application-cluster.yaml) with the same set of Proxy gRPC endpoints. Keep the existing topic and group. Clear `GBL_CLOUD_ROCKETMQ_ENDPOINT`, which would otherwise override the empty scalar in each profile. Start stock first and then orders, each from its own directory.
+
+将生产端和消费端的 `endpoints` 改成同一集群的 Proxy gRPC 地址。配置中的 `endpoint: ""` 清除继承的单地址，请同时清除相应的环境变量。沿用上述主题、消费组和传输设置，先启动库存服务，再启动订单服务。
+
+```bash
+gbl run . --gbl.profiles.active=cluster
+```
+
+```bash
+curl -X POST http://127.0.0.1:9821/orders/101
+curl http://127.0.0.1:9822/stock
+```
+
+With a fresh ledger, wait for the first deduction. Stop one proxy in the isolated test cluster and repeat with order `102`. Check for two unique orders and stock of `998`. Reconnection can delay consumption. Reconcile uncertain sends before retrying with the same order number.
+
+使用全新的库存示例数据。第一笔扣减完成后，在隔离环境停止一个 Proxy，换订单号 `102` 再次请求。待投递完成后应有两笔不同订单，库存为 `998`。重连期间消费可能延迟，发送结果不明确时应先核对，再使用原订单号重试。
