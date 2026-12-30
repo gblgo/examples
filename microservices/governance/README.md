@@ -27,6 +27,8 @@ Expect `order-a`, `order-b`, no `requestId`, then `auto` from the built-in
 
 ## Run the two-service acceptance test
 
+This section requires local test files. The manual checks above work from a fresh checkout.
+
 Use GBL, Boot, CLI, Cloud, Cloud Alibaba and Contrib from the same workspace. Run the following PowerShell commands from this directory.
 
 ```powershell
@@ -43,7 +45,7 @@ $env:GBL_STAGE4_BIN = $bin
 go test -count=1 -v ./acceptance
 ```
 
-The [acceptance test](acceptance/stage4_test.go) starts both processes with temporary directories and ports, receives and decodes OTLP/HTTP protobuf messages, scrapes both Prometheus endpoints and stops the services on exit. It skips the test if `GBL_STAGE4_BIN` is unset. On Linux or macOS, build the same service names without the `.exe` suffix.
+The acceptance test starts both processes with temporary directories and ports, receives and decodes OTLP/HTTP protobuf messages, scrapes both Prometheus endpoints and stops the services on exit. It skips the test if `GBL_STAGE4_BIN` is unset. On Linux or macOS, build the same service names without the `.exe` suffix.
 
 For manual testing, start a local OTLP/HTTP receiver and run `gbl run .` in each service directory with the CLI you just built. The default receiver URL is `http://127.0.0.1:4318/v1/traces`. If you have no receiver, turn off `gbl.observability.otel.enabled` in both YAML files. Use the application ports for local testing only. Press Ctrl+C in each terminal when finished.
 

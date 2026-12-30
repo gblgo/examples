@@ -53,6 +53,20 @@ func preview(input User) User {
 	return input
 }
 
+// A nested model reuses the same OpenAPI component in multiple operations.
+// 嵌套模型在不同接口中复用同一个 OpenAPI 组件。
+type UserPage struct {
+	Items []User `doc:"当前页用户"`
+	Total int64  `doc:"用户总数" example:"1"`
+}
+
+// @Operation("查看用户列表")
+// @Tag("用户")
+// @Get("/users")
+func listUsers() UserPage {
+	return UserPage{Items: []User{{Id: 1001, Username: "张三", Active: true}}, Total: 1}
+}
+
 // @Hidden
 // @Get("/health")
 func health() string { return "ok" }

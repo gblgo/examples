@@ -3,6 +3,9 @@ gbl:
     name: stock-service
   server:
     port: 9832
+    # Allow the official client to resolve a delayed TC response.
+    # 为官方客户端处理延迟的协调器应答留出时间。
+    write-timeout: 45s
   business:
     branch-token: ""
   datasource:

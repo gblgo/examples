@@ -37,3 +37,18 @@ Expect `401`, `alice 200` with order 42 and `bob 403`. The token expires in 15 m
 Keep this demo on loopback without a reverse proxy. Stop with Ctrl+C and close both shells to clear the demo secrets. Keep the private key out of version control.
 
 仅在本机回环地址直连，勿通过反向代理暴露服务。按 Ctrl+C 停止，关闭两个终端以清除会话中的凭据。不要提交私钥。
+
+## Read-only database policies · 只读数据库策略
+
+After creating the keys above, run these commands in the example directory with the SQLite CLI. Use a new `.local/policy.db`. [policy.sql](policy.sql) creates the two rules from [policy.csv](policy.csv). The [database profile](application-database.yaml) opens this file read-only. The Casbin GORM adapter has automatic migration disabled.
+
+按上文生成密钥后，在示例目录中使用 SQLite 命令行执行以下命令。请使用全新的 `.local/policy.db`。[policy.sql](policy.sql) 写入与 [policy.csv](policy.csv) 相同的两条规则。[数据库配置](application-database.yaml) 以只读模式打开策略库，Casbin GORM 适配器已关闭自动迁移。
+
+```powershell
+sqlite3 .local/policy.db ".read policy.sql"
+gbl run . --gbl.profiles.active=database
+```
+
+Keep both demo password variables set. Repeat the requests above. Expect HTTP 401 without a token, 200 for Alice and 403 for Bob.
+
+保留两个演示密码环境变量，重复上面的请求。未携带令牌应返回 401，Alice 返回 200，Bob 返回 403。

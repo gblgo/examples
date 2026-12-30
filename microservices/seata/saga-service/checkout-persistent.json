@@ -1,0 +1,56 @@
+{
+  "Name": "Checkout",
+  "Version": "1.0",
+  "StartState": "Reserve",
+  "States": {
+    "Reserve": {
+      "Type": "ServiceTask",
+      "ServiceType": "local",
+      "ServiceName": "checkout",
+      "ServiceMethod": "Reserve",
+      "Input": [
+        "$CEL{elContext.context.orderId}"
+      ],
+      "CompensateState": "Release",
+      "Next": "Pay"
+    },
+    "Pay": {
+      "Type": "ServiceTask",
+      "ServiceType": "local",
+      "ServiceName": "checkout",
+      "ServiceMethod": "Pay",
+      "Input": [
+        "$CEL{elContext.context.orderId}"
+      ],
+      "Catch": [
+        {
+          "Exceptions": [
+            "payment declined"
+          ],
+          "Next": "Release"
+        }
+      ],
+      "Next": "Paid"
+    },
+    "Release": {
+      "Type": "ServiceTask",
+      "ServiceType": "local",
+      "ServiceName": "checkout",
+      "ServiceMethod": "Release",
+      "Input": [
+        "$CEL{elContext.context.orderId}"
+      ],
+      "IsForCompensation": true,
+      "Next": "Rejected"
+    },
+    "Paid": {
+      "Type": "Succeed"
+    },
+    "Rejected": {
+      "Type": "Fail",
+      "ErrorCode": "PAYMENT_DECLINED",
+      "Message": "payment declined"
+    }
+  },
+  "Persist": true
+}

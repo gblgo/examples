@@ -1,0 +1,5 @@
+gbl:
+  cloud:
+    seata:
+      saga-config: saga-store.yaml
+      saga-resources: [checkout-persistent.json]

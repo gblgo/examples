@@ -4,7 +4,9 @@ gbl:
   cache:
     redis:
       enabled: true
-      addr: 127.0.0.1:6379
+      # Standalone defaults to 127.0.0.1:6379. Profiles supply their own endpoints.
+      # 默认单机地址为 127.0.0.1:6379，其他环境在各自的配置文件中指定地址。
+      mode: standalone
       pool-size: 8
       min-idle: 1
       timeout: 2s

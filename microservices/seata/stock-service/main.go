@@ -10,6 +10,7 @@ import (
 
 	"github.com/gblgo/cloud-alibaba/seata"
 	_ "github.com/gblgo/contrib/orm/gorm/mysql"
+	_ "github.com/gblgo/contrib/orm/gorm/postgres"
 	"github.com/gblgo/examples/microservices/seata/internal/demo"
 	"github.com/gblgo/gbl"
 )

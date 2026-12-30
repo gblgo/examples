@@ -64,6 +64,8 @@ SELECT COUNT(*) FROM mall_product.gbl_nacos_undo_log;
 
 ### Automated acceptance tests
 
+These commands require local test files. The manual commit and rollback checks above work from a fresh checkout.
+
 Use the default example configuration and verify that at least 4 units remain. Run the following PowerShell commands in this directory. The test temporarily changes the warehouse name and restores it with Nacos compare-and-set (CAS). It checks duplicate orders, insufficient stock and rollback across both branches. Each successful run leaves one new order and consumes two units of demo stock. The test leaves service startup and shutdown to you.
 
 ```powershell
