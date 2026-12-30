@@ -1,0 +1,14 @@
+gbl:
+  datasource:
+    driver: mysql
+    dsn: "${MYSQL_PRIMARY_DSN}"
+    replicas:
+      - "${MYSQL_REPLICA_1_DSN}"
+      - "${MYSQL_REPLICA_2_DSN}"
+    max-open-conns: 8
+    max-idle-conns: 2
+    sources:
+      reporting:
+        # Inherit the driver and pool limits, but use an independent database.
+        # 继承驱动和连接池限制，连接独立的报表库。
+        dsn: "${REPORTING_DSN}"

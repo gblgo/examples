@@ -60,6 +60,8 @@ type UserMapper interface {
 
 var users UserMapper
 
+// Read back the update on the same primary connection before commit.
+// 提交前通过同一条主库连接读回修改结果。
 // @Transactional
 func rename(id int64, name string) (*User, error) {
 	if err := users.UpdateName(id, name); err != nil {
@@ -121,6 +123,55 @@ func count(c *gbl.Context) int64 {
 		c.AbortWithStatusString(http.StatusServiceUnavailable, "count failed")
 	}
 	return n
+}
+
+// @Get("/sql/count")
+func sqlCount(c *gbl.Context) int64 {
+	ready(c)
+	// Native SQL selects a reader explicitly. The mapper uses GORM DBResolver.
+	// 原生 SQL 显式选择读库，Mapper 则由 GORM DBResolver 自动路由。
+	db, err := database.ReadDB()
+	var n int64
+	if err != nil || db.QueryRowContext(c.Context(), "SELECT COUNT(*) FROM gbl_demo_users").Scan(&n) != nil {
+		c.AbortWithStatusString(http.StatusServiceUnavailable, "SQL count failed")
+	}
+	return n
+}
+
+// @Get("/users/{id}/primary")
+func latest(c *gbl.Context, id int64) User {
+	ready(c)
+	// Bypass replication lag without opening a transaction.
+	// 强制读主，避免复制延迟，无需开启事务。
+	var row *User
+	err := database.WithPrimary(func() error {
+		var err error
+		row, err = users.GetById(id)
+		return err
+	})
+	if err != nil {
+		c.AbortWithStatusString(http.StatusServiceUnavailable, "primary read failed")
+	}
+	if row == nil {
+		c.AbortWithStatusString(http.StatusNotFound, "user not found")
+	}
+	return *row
+}
+
+// @Get("/reporting/count")
+func report(c *gbl.Context) int64 {
+	// The MySQL cluster profile supplies this source.
+	// MySQL 集群配置提供该报表库，复用同一个 Mapper。
+	var count int64
+	err := database.WithSource("reporting", func() error {
+		var err error
+		count, err = users.Count()
+		return err
+	})
+	if err != nil {
+		c.AbortWithStatusString(http.StatusServiceUnavailable, "reporting source unavailable")
+	}
+	return count
 }
 
 func main() { gbl.Run() }
