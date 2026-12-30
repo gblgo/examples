@@ -3,7 +3,7 @@ gbl:
     name: order-service
   server:
     port: 9821
-  cloud:
+  mq:
     rocketmq:
       enabled: true
       endpoint: 127.0.0.1:8081

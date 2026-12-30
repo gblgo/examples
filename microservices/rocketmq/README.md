@@ -2,9 +2,15 @@
 
 The order service publishes JSON events. The stock service receives them through `@Consumer("GBL_Orders")`. Both services call only `gbl.Run()` in `main`. Redis is independent and can remain offline for this example.
 
+## Adapter and CLI
+
+Both services use `github.com/gblgo/contrib/mq/rocketmq` and `gbl.mq.rocketmq`. Use the [shared workspace](../README.md#run-from-sibling-checkouts) until the Contrib tag `mq/rocketmq/v0.2.0` and CLI `v0.2.1` are available. CLI `v0.2.0` generates subscriptions for the legacy adapter. See the [migration guide](https://github.com/gblgo/contrib/tree/main/mq/rocketmq#migration-from-cloud-alibaba) before upgrading an existing application.
+
+Override a single proxy with `GBL_MQ_ROCKETMQ_ENDPOINT`. For the cluster profile, clear that variable before starting either service. Both services use the same proxy list.
+
 ## Prerequisites
 
-Use matching versions of the CLI, GBL, Boot and the [RocketMQ adapter](https://github.com/lutme/cloud-alibaba/blob/main/rocketmq/README.md) from this workspace. Follow the [Apache RocketMQ quick start](https://rocketmq.apache.org/docs/quickStart/01quickstart/) to launch NameServer, Broker and Proxy. In an isolated environment, create the normal topic `GBL_Orders` and consumer group `GBL_Stock`. The example's `endpoint` points to the Proxy gRPC port and defaults to `127.0.0.1:8081`.
+Use matching versions of the CLI, GBL, Boot and the [RocketMQ adapter](https://github.com/gblgo/contrib/blob/main/mq/rocketmq/README.md) from this workspace. Follow the [Apache RocketMQ quick start](https://rocketmq.apache.org/docs/quickStart/01quickstart/) to launch NameServer, Broker and Proxy. In an isolated environment, create the normal topic `GBL_Orders` and consumer group `GBL_Stock`. The example's `endpoint` points to the Proxy gRPC port and defaults to `127.0.0.1:8081`.
 
 The following PowerShell commands require local test files. For a fresh checkout, [verify manually](#verify-manually). Use the SSL environment setting shown here only for a local plaintext test proxy. For other environments, match the SDK transport settings to the proxy.
 
@@ -45,7 +51,7 @@ The local test used Windows amd64, Go 1.27.5, Apache RocketMQ 5.5.1, Go SDK v5.1
 
 ## Multiple proxies
 
-Update the [producer](order-service/application-cluster.yaml) and [consumer](stock-service/application-cluster.yaml) with the same list of Proxy gRPC addresses in `endpoints`. Use `endpoint: ""` to clear the inherited single address. Keep the existing topic, group and transport settings. Clear `GBL_CLOUD_ROCKETMQ_ENDPOINT`, which would otherwise override the empty scalar in each profile. Start stock first and then orders, each from its own directory.
+Update the [producer](order-service/application-cluster.yaml) and [consumer](stock-service/application-cluster.yaml) with the same list of Proxy gRPC addresses in `endpoints`. Use `endpoint: ""` to clear the inherited single address. Keep the existing topic, group and transport settings. Clear `GBL_MQ_ROCKETMQ_ENDPOINT`, which would otherwise override the empty scalar in each profile. Start stock first and then orders, each from its own directory.
 
 ```bash
 gbl run . --gbl.profiles.active=cluster
