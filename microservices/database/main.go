@@ -160,8 +160,8 @@ func latest(c *gbl.Context, id int64) User {
 
 // @Get("/reporting/count")
 func report(c *gbl.Context) int64 {
-	// The MySQL cluster profile supplies this source.
-	// MySQL 集群配置提供该报表库，复用同一个 Mapper。
+	// Both PostgreSQL profiles and the MySQL cluster profile supply this source.
+	// 两套 PostgreSQL 配置和 MySQL 集群配置都提供该报表库，复用同一个 Mapper。
 	var count int64
 	err := database.WithSource("reporting", func() error {
 		var err error

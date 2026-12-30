@@ -27,6 +27,17 @@ The example imports all three dialects. Set the following environment variables 
 
 Production applications only need to import their chosen dialect. See the [native SQL](https://github.com/lutme/contrib/blob/main/database/README.md) and [GORM](https://github.com/lutme/contrib/blob/main/orm/gorm/README.md) guides.
 
+## PostgreSQL · 多数据源与主从读写分离
+
+Use the [PostgreSQL guide](postgres/README.md) to prepare the schema, configure pgx and verify the actual server behind each request. Both profiles reuse the handlers above. The diagnostic route requires the `postgres_demo` build tag.
+
+按 [PostgreSQL 操作指南](postgres/README.md)准备表结构、设置连接串并验证请求实际访问的节点。两套配置复用上面的业务接口，只有带 `postgres_demo` 标签构建时才会开放路由查询接口。
+
+| Profile / 配置 | Topology / 拓扑 |
+| --- | --- |
+| [postgres-multi](application-postgres-multi.yaml) | Default primary and an independent reporting database · 业务主库与独立报表库 |
+| [postgres-cluster](application-postgres-cluster.yaml) | Same sources plus two physical standbys for ordinary reads · 业务库增加两个流复制备库，报表库独立 |
+
 ## MySQL · Named sources and replicas · 多数据源与读写分离
 
 [application-cluster.yaml](application-cluster.yaml) uses MySQL. Prepare a primary and two read-only replicas with replication already running. Prepare an independent reporting database containing the same `gbl_demo_users` table. A different row count in reporting makes source selection visible.

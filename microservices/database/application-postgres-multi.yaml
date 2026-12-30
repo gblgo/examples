@@ -1,0 +1,13 @@
+gbl:
+  datasource:
+    # Supply complete pgx connection strings through the environment.
+    # 通过环境变量传入完整的 pgx 连接串。
+    driver: pgx
+    dsn: "${PG_PRIMARY_DSN}"
+    max-open-conns: 8
+    max-idle-conns: 2
+    sources:
+      reporting:
+        # Reporting has its own data and inherits only the driver and pool limits.
+        # 报表库使用独立的数据，只继承驱动和连接池限制。
+        dsn: "${PG_REPORTING_DSN}"
