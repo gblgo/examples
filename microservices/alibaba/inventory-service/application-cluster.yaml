@@ -1,0 +1,12 @@
+gbl:
+  cloud:
+    nacos:
+      # Clear the single endpoint inherited from application.yaml.
+      # 清除基础配置中继承的单节点地址。
+      server-addr: ""
+      server-addrs:
+        - 127.0.0.1:8848
+        - 127.0.0.1:8849
+        - 127.0.0.1:8850
+      config:
+        enabled: true

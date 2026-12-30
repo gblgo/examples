@@ -114,3 +114,22 @@ java -jar examples/microservices/alibaba/spring-cloud-service/target/spring-clou
 Open `http://127.0.0.1:9801/interop/42` to call the Java service from the Go order service. Open `http://127.0.0.1:9805/interop/42` to call the Go user service from Java. Try replacing the identifier with 0 or -1. Press Ctrl+C in each terminal to stop.
 
 See the [Spring Cloud Alibaba version guide](https://sca.aliyun.com/docs/2025.x/overview/version-explain/) for compatible Spring versions.
+
+## Nacos cluster profile · Nacos 多节点
+
+In the [user](user-service/application-cluster.yaml), [order](order-service/application-cluster.yaml) and [inventory](inventory-service/application-cluster.yaml) profiles, replace `server-addrs` with distinct HTTP addresses from your Nacos cluster. Make each HTTP port and its gRPC port (+1000) reachable. Clear `GBL_CLOUD_NACOS_SERVER_ADDR` if set. Publish [remote.yaml](inventory-service/remote.yaml) as `inventory-service.yaml` in `GBL_DEMO`. Run the command below in each Go service directory.
+
+在用户、订单和库存服务的环境配置里填入同一集群的 HTTP 地址，确保各节点加 1000 的 gRPC 端口可达。配置文件中的 `server-addr: ""` 用于清除基础配置继承的单地址。先发布库存配置，再分别启动三个 Go 服务。上面的单机 Compose 配置不会自动创建 Nacos 集群。
+
+```bash
+gbl run . --gbl.profiles.active=cluster
+```
+
+```bash
+curl http://127.0.0.1:9801/orders/42/user
+curl http://127.0.0.1:9804/stock
+```
+
+In an isolated cluster, stop one entry point and change the stock value. After reconnection both the order lookup and the new stock value should be available without restarting the services.
+
+在测试环境停止一个入口后，修改库存值并重新发布。待客户端重连后，订单查询应正常返回，库存接口应展示最新值，全程无需重启应用。
