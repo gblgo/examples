@@ -115,6 +115,27 @@ The test used one TC and two databases on the same MySQL instance. It did not co
 
 ## Raft failover · Raft 主节点切换
 
+### Check all three members before starting clients · 启动前核对三个成员
+
+Run [verify-raft.ps1](verify-raft.ps1) from this directory in PowerShell 7 after the three TC processes start and **before** starting the Go services. Use the same control addresses advertised by the cluster. This sample reads the official APIs only on loopback and never prints the token. Remote clusters should use an authenticated management endpoint.
+
+三个 TC 启动后，**在启动 Go 客户端之前**，进入本目录用 PowerShell 7 运行 [verify-raft.ps1](verify-raft.ps1)。请填写 TC 实际上报的控制端口。该示例只访问回环地址的官方接口，不打印令牌。远程集群请使用经认证的管理入口。
+
+```powershell
+$credential = Get-Credential -Message 'Local Seata NamingServer'
+./verify-raft.ps1 -Credential $credential -NamingServer 'http://127.0.0.1:18081' -Coordinators @('127.0.0.2:18091','127.0.0.2:18092','127.0.0.2:18093')
+```
+
+The command uses the local drill addresses. The three TCs advertised `-h 127.0.0.2` on ports 18091–18093 and used 19091–19093 for Raft peers. NamingServer listened on 127.0.0.1:18081. Adjust the addresses in the private SDK files and the check together.
+
+上面的命令使用本次联调地址。三个 TC 通过 `-h 127.0.0.2` 上报 18091 至 18093 端口，Raft 节点间通信使用 19091 至 19093。NamingServer 监听 127.0.0.1:18081。请同步调整私有 SDK 配置和检查命令中的地址。
+
+The check signs in to NamingServer and reads `GET /metadata/v1/cluster?group=default` on each TC. Wait for `Raft metadata ready`. The three views must agree on the term, leader and all three distinct control endpoints. A listening socket or one elected leader alone is insufficient. In a cold-start trial, stopping the only node in the first metadata snapshot left Seata Go v2.2.0 polling the old address. Wait for complete membership before starting clients. If a client is already stuck, first reconcile any uncertain business outcome, then restart the affected client after the check passes.
+
+脚本登录 NamingServer，分别查询各 TC 的 `GET /metadata/v1/cluster?group=default`。等到 `Raft metadata ready`，核对任期、主节点和去重后的三个控制端点。仅端口可达或已有主节点都不足以证明成员已报齐。冷启动实测中，首份元数据只包含主节点时就将其停掉，Seata Go v2.2.0 会持续查询旧地址。请等成员完整后再启动客户端。若已有客户端停留在旧地址，先核对结果不明确的事务，检查通过后重启受影响的客户端。
+
+### MySQL AT
+
 1. Deploy [three Seata Raft nodes](https://seata.apache.org/docs/ops/deploy-server-raft/) and NamingServer. The example uses Seata Server 2.6.0, Seata Go v2.2.0 and two fresh MySQL 8 databases prepared as above. Keep the branch token and the two DSNs.
 2. Edit protected copies of [order-service/seata-cluster.yaml](order-service/seata-cluster.yaml) and [stock-service/seata-cluster.yaml](stock-service/seata-cluster.yaml). Set the three metadata endpoints, group mapping and NamingServer login details. Do not commit credentials. The SDK uses the TC metadata ports, not Raft peer ports.
 3. Start both services using the command below. For mounted files, point `GBL_CLOUD_SEATA_CONFIG` at the correct copy in each terminal.
@@ -138,3 +159,82 @@ gbl run . --gbl.profiles.active=cluster
 These results were observed with port 9831 remapped locally. After each pair, both `undo_log` tables drained. Wait for `Branch resources registered after a Raft leader change` on both services. A 503 during election can mean an unconfirmed outcome. Check the transaction and both tables before retrying.
 
 上表为本地映射 9831 端口后的实测结果，每轮结束后两个库的 `undo_log` 均已清空。主节点切换后，等待两个服务都出现 `Branch resources registered after a Raft leader change`。选举期间返回 503 时事务结果可能尚未确定，重试前先核对事务和两张业务表。
+
+### Other modes on the same Raft group · 其他模式切主验收
+
+Use three independent TC processes and one NamingServer. The local exercise used Seata 2.6.0, Seata Go v2.2.0, Java 17 for the TCs and Java 25 for NamingServer. Each TC had its own directory, server port and Raft port. For several TCs on one host set `-Dserver.raftPort` individually to match the corresponding entry in `seata.server.raft.server-addr`. Use the TC metadata ports in the Go configuration. Keep one shared Raft group.
+
+本机联调使用三个独立 TC 进程和一个 NamingServer。版本为 Seata 2.6.0、Seata Go v2.2.0，TC 使用 Java 17，NamingServer 使用 Java 25。每个 TC 有独立的数据目录、服务端口和 Raft 端口。同机部署时逐个设置 `-Dserver.raftPort`，对应 `seata.server.raft.server-addr` 中各自的地址。Go 端连接 TC 元数据端口，所有服务映射到同一 Raft 组。
+
+Prepare a protected copy for each service using its [order](order-service/seata-cluster.yaml), [stock](stock-service/seata-cluster.yaml), [TCC](tcc-service/seata-cluster.yaml) or [Saga](saga-service/seata-cluster.yaml) template. Set the endpoints and NamingServer credentials. In each terminal set `GBL_CLOUD_SEATA_CONFIG` to that service's absolute file path. This leaves the Boot profile free to select the transaction mode. For persistent Saga also set `GBL_CLOUD_SEATA_SAGA_CONFIG` as described above.
+
+分别从[订单](order-service/seata-cluster.yaml)、[库存](stock-service/seata-cluster.yaml)、[TCC](tcc-service/seata-cluster.yaml)、[Saga](saga-service/seata-cluster.yaml) 模板创建私有副本，填写节点及 NamingServer 凭据。各服务终端用 `GBL_CLOUD_SEATA_CONFIG` 指向自己的绝对路径，运行配置用于选择事务模式。持久化 Saga 还要按上文设置 `GBL_CLOUD_SEATA_SAGA_CONFIG`。
+
+| Mode / 模式 | Command in each service directory / 服务目录启动命令 | Before → after / 切主前后 |
+| --- | --- | --- |
+| PostgreSQL AT | `gbl run . --gbl.profiles.active=postgres` | Two empty undo logs / 两库撤销日志清空 |
+| PostgreSQL XA | `gbl run . --gbl.profiles.active=postgres-xa` | No entries in `pg_prepared_xacts` / 无遗留预备事务 |
+| MySQL XA | `gbl run . --gbl.profiles.active=xa` | `XA RECOVER` empty / 无遗留分支 |
+| TCC | `gbl run .` | Confirm 1 and 3, cancel 2 and 4 / 1、3 确认，2、4 取消 |
+| Saga | `gbl run . --gbl.profiles.active=persistent` | Pay 1 and 3, release 2 and 4 / 1、3 支付，2、4 释放 |
+
+Run one SQL pair at a time on the default ports or assign separate ports, stock client addresses, application identifiers and fresh databases to each pair. Start stock before orders. Each pair starts with ten items. Verify `Using Seata Raft discovery` at startup. For each mode, complete the first pair of requests, stop the current TC leader, confirm a higher term and a new leader, then wait for resource registration logs before the second pair.
+
+SQL 双服务可以按默认端口逐组运行。若并行运行，每组需独立端口、库存调用地址、应用标识和空数据库，先启动库存再启动订单，初始库存均为 10。启动时核对 `Using Seata Raft discovery`。每个模式完成前两次请求后，停掉当前 TC 主节点，确认任期递增且新主已就绪。等待资源重新登记日志，再发后两次请求。
+
+```sh
+# Before stopping the leader / 停主前
+curl -X POST http://127.0.0.1:9831/orders/1/2
+curl -X POST http://127.0.0.1:9831/orders/2/9
+curl -X POST http://127.0.0.1:9833/tcc/1
+curl -X POST http://127.0.0.1:9833/tcc/2
+curl -X POST http://127.0.0.1:9834/saga/1
+curl -X POST http://127.0.0.1:9834/saga/2
+# After election and resource registration / 新主选出并完成资源登记后
+curl -X POST http://127.0.0.1:9831/orders/3/3
+curl -X POST http://127.0.0.1:9831/orders/4/9
+curl -X POST http://127.0.0.1:9833/tcc/3
+curl -X POST http://127.0.0.1:9833/tcc/4
+curl -X POST http://127.0.0.1:9834/saga/3
+curl -X POST http://127.0.0.1:9834/saga/4
+```
+
+All eight application processes re-registered without a restart. Each SQL pair returned 200, 409, 200, 409 and retained only orders 1 and 3, with stock 5. Check `TCC confirm` and `TCC cancel` for callback outcomes. For Saga, compare `Saga release` and `Saga report acknowledged by TC` with the state history queries above. A declined payment ends in `FA` and the explicit release can succeed with a NULL `compensation_status`. Do not infer the business result from that column alone.
+
+八个应用进程均未重启，全部完成重新登记。每组 SQL 请求依次返回 200、409、200、409，最终只保留订单 1 和 3，库存为 5。通过 `TCC confirm` 和 `TCC cancel` 核对回调。Saga 对照上文状态历史查询、`Saga release` 和 `Saga report acknowledged by TC` 日志。拒付流程最终是 `FA`，显式释放成功时 `compensation_status` 也可能为空，单看这一列无法判断业务结果。
+
+### Second election and XA rollback check · 第二次切主与 XA 连续回滚
+
+Bring back the first leader with its original data. Run the membership check again and confirm it rejoined as a follower. Stop the current leader, wait for a higher term and a new registration message from each service. Continue with the same databases and processes. Run the SQL requests once for each pair, then run the XA sequence only for the two XA pairs.
+
+使用原数据目录重启第一任主节点，再次执行成员检查，确认它以跟随节点身份加入。停掉当前主节点，等待任期递增且每个业务服务再次记录资源登记成功。沿用原进程和数据库，三组 SQL 服务分别执行下面的订单请求，最后的连续回滚仅对两组 XA 执行。
+
+```sh
+# After the second election / 第二次切主后
+curl -X POST http://127.0.0.1:9831/orders/5/1
+curl -X POST http://127.0.0.1:9831/orders/6/9
+curl -X POST http://127.0.0.1:9833/tcc/5
+curl -X POST http://127.0.0.1:9833/tcc/6
+curl -X POST http://127.0.0.1:9834/saga/5
+curl -X POST http://127.0.0.1:9834/saga/6
+
+# XA only. Expect four 409 responses, then 200.
+# 仅 XA。预期连续四次 409，最后返回 200。
+for id in 7 8 9 10; do curl -i -X POST "http://127.0.0.1:9831/orders/$id/9"; done
+curl -i -X POST http://127.0.0.1:9831/orders/11/1
+```
+
+| Check / 检查 | Result / 实测结果 |
+| --- | --- |
+| PostgreSQL AT, MySQL XA, PostgreSQL XA | Only 1, 3, 5 persisted, stock 4 / 仅保留订单 1、3、5，库存 4 |
+| TCC | Confirm 5, cancel 6 / 5 确认，6 取消 |
+| Persistent Saga / 持久化 Saga | Pay 5 and release 6 both `SU`, six TC acknowledgements in total / 5 支付成功，6 释放成功，累计收到六次 TC 确认 |
+| XA after order 11 / XA 提交订单 11 后 | Orders 1, 3, 5, 11 with stock 3. Both `XA RECOVER` and `pg_prepared_xacts` empty / 订单 1、3、5、11，库存 3，两个数据库均未遗留预备事务 |
+
+Seata Go v2.2.0 can retain a rollback flag when an XA connection is reused. In the MySQL drill, repeated rollbacks left a branch `ACTIVE` and the next order returned 503. For `mode: xa`, GBL retires each connection on return to the shared default primary pool or standalone Seata pool. This overrides the idle count and lifetime for that pool and adds connection setup cost. The open connection limit still applies. A checked-out transaction keeps its connection. Replicas, named sources and other modes retain their pool settings.
+
+Seata Go v2.2.0 复用 XA 连接时可能保留上一次的回滚标记。MySQL 实测连续回滚后分支仍为 `ACTIVE`，下一笔订单返回 503。配置 `mode: xa` 时，GBL 在连接归还时关闭它，范围仅限共享数据源的默认主库或 Seata 独立连接池。此策略覆盖该池的空闲连接数和连接寿命设置，增加建连开销。最大连接数仍生效，已借出的事务连接不会被中断。读库、命名数据源和其他模式保留原池配置。
+
+These runs exercised new work before and after failover. They did not stop a coordinator mid-transaction or restart the application during compensation.
+
+本轮在选主前后分别发起新事务，未在事务进行中停掉协调器，也未在补偿期间重启应用。
