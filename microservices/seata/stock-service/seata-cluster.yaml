@@ -1,0 +1,20 @@
+seata:
+  application-id: stock-service
+  tx-service-group: gbl_tx_group
+  registry:
+    type: raft
+    raft:
+      # Use the three TC metadata endpoints, not the Raft peer ports.
+      # 填写三个 TC 的元数据端口，不要填写 Raft 节点间通信端口。
+      server-addr: "127.0.0.1:8091,127.0.0.1:8092,127.0.0.1:8093"
+    naming-server:
+      # Seata Go v2.2.0 obtains the metadata token from NamingServer.
+      # Seata Go v2.2.0 从 NamingServer 获取访问元数据的令牌。
+      server-addr: "127.0.0.1:8081"
+      username: ""
+      password: ""
+  service:
+    vgroup-mapping:
+      gbl_tx_group: default
+  transport:
+    protocol: seata

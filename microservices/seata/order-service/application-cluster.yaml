@@ -1,0 +1,4 @@
+gbl:
+  cloud:
+    seata:
+      config: seata-cluster.yaml
