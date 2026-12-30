@@ -3,17 +3,17 @@ module github.com/gblgo/examples/microservices/storage
 go 1.27
 
 require (
-	github.com/gblgo/contrib/storage v0.1.0-rc.1
-	github.com/gblgo/contrib/storage/minio v0.1.0-rc.1
-	github.com/gblgo/contrib/storage/oss v0.1.0-rc.1
-	github.com/gblgo/gbl v0.1.0-rc.1
+	github.com/gblgo/contrib/storage v0.2.0
+	github.com/gblgo/contrib/storage/minio v0.2.0
+	github.com/gblgo/contrib/storage/oss v0.2.0
+	github.com/gblgo/gbl v0.2.0
 )
 
 require (
 	github.com/aliyun/alibabacloud-oss-go-sdk-v2 v1.6.2 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
-	github.com/gblgo/gbl/boot v0.1.0-rc.1 // indirect
+	github.com/gblgo/gbl/boot v0.2.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/klauspost/compress v1.19.2 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.0 // indirect

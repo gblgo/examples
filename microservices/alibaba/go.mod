@@ -3,10 +3,10 @@ module github.com/gblgo/examples/microservices/alibaba
 go 1.27
 
 require (
-	github.com/gblgo/cloud-alibaba/nacos v0.1.0-rc.1
-	github.com/gblgo/cloud/client v0.1.0-rc.1
-	github.com/gblgo/gbl v0.1.0-rc.1
-	github.com/gblgo/gbl/boot v0.1.0-rc.1
+	github.com/gblgo/cloud-alibaba/nacos v0.2.0
+	github.com/gblgo/cloud/client v0.2.0
+	github.com/gblgo/gbl v0.2.0
+	github.com/gblgo/gbl/boot v0.2.0
 	github.com/nacos-group/nacos-sdk-go/v2 v2.3.6
 )
 
@@ -37,7 +37,7 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/clbanning/mxj/v2 v2.5.5 // indirect
 	github.com/deckarep/golang-set v1.7.1 // indirect
-	github.com/gblgo/cloud v0.1.0-rc.1 // indirect
+	github.com/gblgo/cloud v0.2.0 // indirect
 	github.com/golang/mock v1.6.0 // indirect
 	github.com/golang/protobuf v1.5.4 // indirect
 	github.com/jmespath/go-jmespath v0.0.0-20180206201540-c2b33e8439af // indirect

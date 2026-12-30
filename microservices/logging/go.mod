@@ -3,13 +3,13 @@ module github.com/gblgo/examples/microservices/logging
 go 1.27
 
 require (
-	github.com/gblgo/contrib/logging/zap v0.1.0-rc.1
-	github.com/gblgo/gbl v0.1.0-rc.1
+	github.com/gblgo/contrib/logging/zap v0.2.0
+	github.com/gblgo/gbl v0.2.0
 )
 
 require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
-	github.com/gblgo/gbl/boot v0.1.0-rc.1 // indirect
+	github.com/gblgo/gbl/boot v0.2.0 // indirect
 	go.opentelemetry.io/otel v1.48.0 // indirect
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.uber.org/multierr v1.10.0 // indirect

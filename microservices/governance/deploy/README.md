@@ -4,7 +4,9 @@ The order service calls the user service at `user-service:8080`. Compose or Kube
 
 ## Build and start with Docker Compose
 
-Run these commands from `examples/microservices/governance/deploy`. You need Go 1.27, the GBL modules in the same workspace, Docker with Linux container support and Compose. Until the release candidates are published, use `go env GOWORK` to verify that the CLI and both services resolve their dependencies through the workspace root's `go.work` file.
+Run these commands from `examples/microservices/governance/deploy`. You need Go 1.27, the GBL modules in the same workspace, Docker with Linux container support and Compose. Until the GBL modules are published at `v0.2.0`, use `go env GOWORK` to verify that the CLI and both services resolve their dependencies through the workspace root's `go.work` file.
+
+`v0.2.0` 发布前，请按[工作区说明](../../README.md#run-from-sibling-checkouts)构建本地 CLI，并通过 `go env GOWORK` 确认两个服务使用同一个 `go.work`。
 
 ```sh
 go run ./build

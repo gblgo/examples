@@ -3,13 +3,13 @@ module github.com/gblgo/examples/microservices/seata
 go 1.27
 
 require (
-	github.com/gblgo/cloud-alibaba/nacos v0.1.0-rc.1
-	github.com/gblgo/cloud-alibaba/seata v0.1.0-rc.1
-	github.com/gblgo/cloud/client v0.1.0-rc.1
-	github.com/gblgo/contrib/database v0.1.0-rc.1
-	github.com/gblgo/contrib/orm/gorm v0.1.0-rc.1
-	github.com/gblgo/gbl v0.1.0-rc.1
-	github.com/gblgo/gbl/boot v0.1.0-rc.1
+	github.com/gblgo/cloud-alibaba/nacos v0.2.0
+	github.com/gblgo/cloud-alibaba/seata v0.2.0
+	github.com/gblgo/cloud/client v0.2.0
+	github.com/gblgo/contrib/database v0.2.0
+	github.com/gblgo/contrib/orm/gorm v0.2.0
+	github.com/gblgo/gbl v0.2.0
+	github.com/gblgo/gbl/boot v0.2.0
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/jackc/pgx/v5 v5.14.1
 	github.com/nacos-group/nacos-sdk-go/v2 v2.3.6
@@ -60,7 +60,7 @@ require (
 	github.com/deckarep/golang-set v1.7.1 // indirect
 	github.com/dsnet/compress v0.0.1 // indirect
 	github.com/dubbogo/gost v1.13.2 // indirect
-	github.com/gblgo/cloud v0.1.0-rc.1 // indirect
+	github.com/gblgo/cloud v0.2.0 // indirect
 	github.com/go-ole/go-ole v1.2.6 // indirect
 	github.com/goccy/go-json v0.10.2 // indirect
 	github.com/gogo/protobuf v1.3.2 // indirect

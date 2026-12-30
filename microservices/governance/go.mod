@@ -3,12 +3,12 @@ module github.com/gblgo/examples/microservices/governance
 go 1.27
 
 require (
-	github.com/gblgo/cloud-alibaba/nacos v0.1.0-rc.1
-	github.com/gblgo/cloud-alibaba/sentinel v0.1.0-rc.1
-	github.com/gblgo/cloud/client v0.1.0-rc.1
-	github.com/gblgo/contrib/observability v0.1.0-rc.1
-	github.com/gblgo/gbl v0.1.0-rc.1
-	github.com/gblgo/gbl/boot v0.1.0-rc.1
+	github.com/gblgo/cloud-alibaba/nacos v0.2.0
+	github.com/gblgo/cloud-alibaba/sentinel v0.2.0
+	github.com/gblgo/cloud/client v0.2.0
+	github.com/gblgo/contrib/observability v0.2.0
+	github.com/gblgo/gbl v0.2.0
+	github.com/gblgo/gbl/boot v0.2.0
 	github.com/nacos-group/nacos-sdk-go/v2 v2.3.6
 	go.opentelemetry.io/proto/otlp v1.11.0
 	google.golang.org/protobuf v1.36.12
@@ -44,7 +44,7 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/clbanning/mxj/v2 v2.5.5 // indirect
 	github.com/deckarep/golang-set v1.7.1 // indirect
-	github.com/gblgo/cloud v0.1.0-rc.1 // indirect
+	github.com/gblgo/cloud v0.2.0 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-ole/go-ole v1.2.4 // indirect

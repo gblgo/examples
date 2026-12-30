@@ -35,23 +35,31 @@ Use disposable deployments and fresh business data. Each guide records the check
 | [PostgreSQL](database/postgres/README.md) | Primary promotion, application reconnection and WAL replay / 主库提升、应用重连和 WAL 回放 |
 | [Redis Cluster](redis/README.md) | Slot takeover and former primary rejoining as a replica / 槽接管与旧主降为副本 |
 
-## Local release candidates
+## Planned module tags
 
-Local acceptance tests used Go 1.27.5. The table lists the proposed Git tags for each module. These tags have not been published. Applications can upgrade modules independently and pin only the ones they import. Publish upstream versions first, then run `go mod tidy` in downstream modules and review and commit the dependency checksums.
+The 19 libraries and the CLI target `v0.2.0`. These 20 tags are planned and have not been published. All 11 examples pin the GBL modules they use to this version. The existing [core v0.1.1](https://github.com/gblgo/gbl/releases/tag/v0.1.1) and [CLI v0.1.0](https://github.com/gblgo/cli/releases/tag/v0.1.0) releases remain unchanged. Local builds used Go 1.27.5.
 
-| Repository | Module tags |
+19 个库和 CLI 计划发布 `v0.2.0`。下表列出 20 个待发布标签。11 个示例按需引用同一版本的 GBL 模块。已发布的核心 `v0.1.1` 和 CLI `v0.1.0` 保持不变。本地构建使用 Go 1.27.5。
+
+Publish the tags in the order below in the official `gblgo` repositories. The CLI can be published independently. Before tagging a downstream module, run `go mod tidy` with `GOWORK=off` against the published dependencies, review the checksums and commit the changes. Check the dependencies and checksums in the 11 examples last. The examples do not need separate tags.
+
+在 `gblgo` 官方仓库按下表顺序发布。CLI 可以独立发布。每个下游模块打标签前，先设置 `GOWORK=off`，针对已发布的依赖执行 `go mod tidy`，核对校验和并提交变更。最后核对 11 个示例模块的依赖和校验和。示例不单独打标签。
+
+| Repository · 仓库 | Planned tags · 计划标签 |
 | --- | --- |
-| gbl | `v0.1.0-rc.1`, `boot/v0.1.0-rc.1` |
-| cloud | `v0.1.0-rc.1`, `client/v0.1.0-rc.1` |
-| contrib | `database/v0.1.0-rc.1`, `cache/redis/v0.1.0-rc.1`, `observability/v0.1.0-rc.1`, `orm/gorm/v0.1.0-rc.1` |
-| contrib | `logging/zap/v0.1.0-rc.1`, `security/jwt/v0.1.0-rc.1`, `security/casbin/v0.1.0-rc.1`, `swagger/v0.1.0-rc.1` |
-| contrib | `storage/v0.1.0-rc.1`, `storage/oss/v0.1.0-rc.1`, `storage/minio/v0.1.0-rc.1` |
-| cloud-alibaba | `nacos/v0.1.0-rc.1`, `sentinel/v0.1.0-rc.1`, `rocketmq/v0.1.0-rc.1`, `seata/v0.1.0-rc.1` |
-| cli | `v0.1.1-rc.1` |
+| gbl | `v0.2.0`, `boot/v0.2.0` |
+| cloud | `v0.2.0`, `client/v0.2.0` |
+| contrib | `database/v0.2.0`, `cache/redis/v0.2.0`, `observability/v0.2.0`, `orm/gorm/v0.2.0` |
+| contrib | `logging/zap/v0.2.0`, `security/jwt/v0.2.0`, `security/casbin/v0.2.0`, `swagger/v0.2.0` |
+| contrib | `storage/v0.2.0`, `storage/oss/v0.2.0`, `storage/minio/v0.2.0` |
+| cloud-alibaba | `nacos/v0.2.0`, `sentinel/v0.2.0`, `rocketmq/v0.2.0`, `seata/v0.2.0` |
+| cli | `v0.2.0` |
 
 ## Run from sibling checkouts
 
-Place the repositories above alongside `examples`. If you already have a workspace, run `go env GOWORK` to confirm that it points to the shared `go.work` file. For a new workspace, run the following PowerShell commands from the common parent directory. The version-specific replacements let the development workspace resolve unpublished candidates.
+Place the repositories above alongside `examples`. If you already have a workspace, run `go env GOWORK` to confirm that it points to the shared `go.work` file. For a new workspace, run the following PowerShell commands from the common parent directory. The version-specific replacements resolve `v0.2.0` from the local source directories before publication.
+
+发布前，将上述仓库和 `examples` 放到同一个父目录。在父目录执行以下 PowerShell 命令，使用本地源码解析 `v0.2.0` 并构建 CLI。已有工作区时，先用 `go env GOWORK` 确认选中了正确的 `go.work`。
 
 ```powershell
 $modules = @(
@@ -68,7 +76,7 @@ if (!(Test-Path -LiteralPath $env:GOWORK)) {
 go work use ./cli
 foreach ($m in $modules) {
     go work use "./$m"
-    go work edit "-replace=github.com/gblgo/$m@v0.1.0-rc.1=./$m"
+    go work edit "-replace=github.com/gblgo/$m@v0.2.0=./$m"
 }
 foreach ($app in 'alibaba', 'governance', 'database', 'redis', 'rocketmq', 'seata', 'logging', 'security', 'storage', 'swagger', 'ide') {
     go work use "./examples/microservices/$app"
@@ -87,4 +95,6 @@ The PATH change applies to this PowerShell session. In other terminals use the f
 
 Once the modules are published, use a separate directory with `GOWORK=off` and a fresh module cache. Install the matching CLI. Run `go mod tidy`, `go mod verify`, `gbl test ./...` and `gbl build .` in the example directory. For examples with multiple services, build each service from its main package directory. Inspect the resulting versions and sources with `go version -m`.
 
-The initial isolated run using a local file-based module proxy covered 12 libraries, the CLI and the first six examples. Additional checks covered SQLite and a two-service governance scenario with tracing, rate limits, timeouts, recovery and metrics. Verify remote tag resolution and published checksums at release time.
+The isolated build covered 19 library modules, the CLI and all 11 example modules. Each module used a separate source directory, `GOWORK=off` and a fresh shared cache. After fetching dependencies from the local file proxy for `v0.2.0` and third-party sources, we disabled the proxy and ran `go build -mod=readonly ./...` and `go mod verify` without local replacements. The isolated CLI also built 21 services and the key generation utility. Earlier checks covered SQLite and a two-service governance scenario with tracing, rate limits, timeouts, recovery and metrics. Verify remote tag resolution and published checksums at release time.
+
+本机文件模块源覆盖 19 个库、CLI 和全部 11 个示例模块。各模块单独解压，关闭工作区，使用独立于开发环境的缓存。补齐第三方依赖及临时校验和后，关闭模块源，逐个执行 `go build -mod=readonly ./...` 和 `go mod verify`，未用本地路径替换。隔离安装的 CLI 额外编译了 21 个示例服务和密钥生成工具。正式发布后仍需从公开模块源复验。

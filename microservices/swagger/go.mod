@@ -3,12 +3,12 @@ module github.com/gblgo/examples/microservices/swagger
 go 1.27
 
 require (
-	github.com/gblgo/contrib/swagger v0.1.0-rc.1
-	github.com/gblgo/gbl v0.1.0-rc.1
+	github.com/gblgo/contrib/swagger v0.2.0
+	github.com/gblgo/gbl v0.2.0
 )
 
 require (
-	github.com/gblgo/gbl/boot v0.1.0-rc.1 // indirect
+	github.com/gblgo/gbl/boot v0.2.0 // indirect
 	github.com/getkin/kin-openapi v0.154.0 // indirect
 	github.com/go-openapi/jsonpointer v0.22.5 // indirect
 	github.com/go-openapi/swag/jsonname v0.25.5 // indirect
