@@ -6,17 +6,18 @@ Each application starts with `gbl.Run()`. Use a CLI built from the matching sour
 
 | Example | What it covers |
 | --- | --- |
-| [Alibaba](alibaba/README.md) | Configuration reload, service registration and discovery, and calls between Go and Java |
+| [Alibaba](alibaba/README.md) | Nacos server lists, configuration reload and Go/Java discovery · Nacos 多节点与动态配置 |
 | [Governance](governance/README.md) | Declarative clients, rate limiting, circuit breakers, metrics and tracing |
 | [Deployment](governance/deploy/README.md) | Docker Compose, Kubernetes, health probes and rolling updates |
-| [Database](database/README.md) | Connection pooling, mappers, custom SQL and local transactions |
-| [Seata](seata/README.md) | MySQL AT across two databases, XID propagation and rollback on failure |
-| [RocketMQ](rocketmq/README.md) | Publishing, consumption, redelivery and idempotency |
-| [Redis](redis/README.md) | Connection pooling and cache operations with one endpoint |
+| [Database](database/README.md) | SQLite, MySQL and local transactions · SQLite、MySQL 与本地事务 |
+| [PostgreSQL](database/postgres/README.md) | Independent reporting, two streaming standbys and routing checks · 多数据源、一主两备读写分离与路由验证 |
+| [Seata](seata/README.md) | MySQL and PostgreSQL AT/XA, [TCC](seata/tcc-service) and [Saga](seata/saga-service) · Raft 主节点切换、跨库回滚、业务预留与补偿 |
+| [RocketMQ](rocketmq/README.md) | Multi-proxy publishing, consumption and deduplication · 多 Proxy 与消费去重 |
+| [Redis 缓存](redis/README.md) | Standalone, fixed replicas, Sentinel failover and Redis Cluster · 单机、固定主从、哨兵切主与集群读写分离 |
 | [Zap + Lumberjack 日志](logging/README.md) | Structured logging, redaction, access logs and file rotation |
-| [JWT + Casbin 认证与授权](security/README.md) | Login, token verification, role policies and HTTP 401/403 |
+| [JWT + Casbin 认证与授权](security/README.md) | File and database policies, HTTP 401/403 · 文件与数据库策略验证 |
 | [OSS + MinIO 对象存储](storage/README.md) | Uploads, downloads, metadata, temporary links and deletion |
-| [Swagger UI 接口文档](swagger/README.md) | Interactive API docs and OpenAPI JSON from annotated routes |
+| [Swagger UI 接口文档](swagger/README.md) | Validated OpenAPI, nested schemas and Swagger UI · 嵌套模型与文档校验 |
 | [IDE 双服务调试](ide/README.md) | YAML completion and breakpoints in orders and inventory |
 
 ## Local release candidates
