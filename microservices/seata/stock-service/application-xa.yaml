@@ -1,0 +1,6 @@
+gbl:
+  datasource:
+    driver: mysql
+  cloud:
+    seata:
+      mode: xa

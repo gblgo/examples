@@ -10,11 +10,12 @@ import (
 
 	"github.com/gblgo/cloud-alibaba/seata"
 	"github.com/gblgo/cloud/client"
-	orm "github.com/gblgo/contrib/orm/gorm"
 	_ "github.com/gblgo/contrib/orm/gorm/mysql"
+	_ "github.com/gblgo/contrib/orm/gorm/postgres"
 	"github.com/gblgo/examples/microservices/seata/internal/demo"
 	"github.com/gblgo/gbl"
 	"github.com/go-sql-driver/mysql"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // @Client("stock-service")
@@ -33,20 +34,26 @@ func authorize(_ http.Header, out *client.Request) error {
 	return nil
 }
 
-type Order struct {
-	Id       int64 `gorm:"primaryKey;autoIncrement:false"`
-	Quantity int
+// Seata Go's PostgreSQL AT parser expects simple, unquoted identifiers.
+// Seata Go 的 PostgreSQL AT 解析器要求使用不带引号的简单标识符。
+// @Mapper
+type OrderMapper interface {
+	// @Insert("INSERT INTO purchase_order (id, quantity) VALUES (@id, @quantity)")
+	Insert(id int64, quantity int) error
 }
 
-func (Order) TableName() string { return "purchase_order" }
+var orders OrderMapper
 
-var orders orm.BaseMapper[Order, int64]
+// @Transactional
+func insertOrder(id int64, quantity int) error {
+	return orders.Insert(id, quantity)
+}
 
 // Coordinate the order and the remote stock deduction under one XID.
 // 用同一个 XID 协调本地下单与远程扣减库存。
 // @GlobalTransactional(timeout="15s")
 func placeOrder(id int64, quantity int) error {
-	if err := orders.Insert(&Order{Id: id, Quantity: quantity}); err != nil {
+	if err := insertOrder(id, quantity); err != nil {
 		return err
 	}
 	return stock.Deduct(quantity)
@@ -63,12 +70,13 @@ func place(c *gbl.Context, id int64, quantity int) string {
 	}
 	var status *client.StatusError
 	var dbErr *mysql.MySQLError
+	var pgErr *pgconn.PgError
 	switch {
 	case errors.Is(err, seata.ErrOutcome):
 		c.AbortWithStatusString(503, "transaction outcome unconfirmed")
 	case errors.As(err, &status) && status.StatusCode == 409:
 		c.AbortWithStatusString(409, "insufficient stock")
-	case errors.As(err, &dbErr) && dbErr.Number == 1062:
+	case errors.As(err, &dbErr) && dbErr.Number == 1062, errors.As(err, &pgErr) && pgErr.Code == "23505":
 		c.AbortWithStatusString(409, "duplicate order")
 	default:
 		c.AbortWithStatusString(503, "order unavailable")
