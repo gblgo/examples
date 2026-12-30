@@ -1,0 +1,9 @@
+gbl:
+  cache:
+    redis:
+      mode: standalone
+      addr: 127.0.0.1:6379
+      replica-addrs:
+        - 127.0.0.1:6380
+        - 127.0.0.1:6381
+      read-from-replicas: true
