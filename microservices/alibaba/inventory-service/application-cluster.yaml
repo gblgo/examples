@@ -4,9 +4,11 @@ gbl:
       # Clear the single endpoint inherited from application.yaml.
       # 清除基础配置中继承的单节点地址。
       server-addr: ""
+      # Leave room for client and peer gRPC ports on the same host.
+      # 同机部署时，预留客户端与节点间通信的 gRPC 端口。
       server-addrs:
         - 127.0.0.1:8848
-        - 127.0.0.1:8849
-        - 127.0.0.1:8850
+        - 127.0.0.1:8858
+        - 127.0.0.1:8868
       config:
         enabled: true
