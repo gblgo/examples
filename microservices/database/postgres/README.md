@@ -204,11 +204,58 @@ Health checks probe connectivity every 10 seconds. They do not measure replay la
 
 健康检查每 10 秒探测连通性，不判断复制延迟。检测窗口内的查询仍可能失败，框架不会自动重放。这里验收的是读库降级与恢复，主库提升由 PostgreSQL 或部署平台负责。
 
-## 6. Stop the demo / 停止演示
+## 6. Promote a standby and reconnect / 提升备库并验证应用重连
 
-Stop the application with Ctrl+C. From the local setup directory, stop only the instances you created. Skip the first two commands for a two-database setup. Remove temporary password files when finished.
+Use a new disposable cluster prepared as above with all three business nodes online. Keep the reporting DSN unchanged. Before starting the application, include 15433 in the writer's password file and in the separate replication password file. The writer entry uses database `gbl_main` and the replication entry uses `replication`. Give the first read pool both standby addresses. pgx pairs hosts and ports in order.
 
-用 Ctrl+C 停止应用，在本机初始化目录中只停止本次创建的实例。仅使用两个独立数据库时跳过前两条命令。完成后清理临时密码文件。
+使用上面步骤新建的隔离集群，确认三个业务节点在线，报表库配置不变。启动应用前，分别在应用密码文件和复制密码文件中补充 15433 端口对应的写账号和复制账号。前者使用库名 `gbl_main`，后者使用 `replication`。第一个读池填入两个备库地址，pgx 按顺序匹配主机和端口。
+
+```powershell
+$env:PG_PRIMARY_DSN = 'host=127.0.0.1,127.0.0.1 port=15432,15433 user=gbl_writer dbname=gbl_main sslmode=disable connect_timeout=2 target_session_attrs=primary'
+$env:PG_REPLICA_1_DSN = 'host=127.0.0.1,127.0.0.1 port=15433,15434 user=gbl_reader dbname=gbl_main sslmode=disable connect_timeout=2 target_session_attrs=standby'
+# Keep PG_REPLICA_2_DSN and PG_REPORTING_DSN. / 保留第二个读池和报表连接串。
+gbl run -tags=postgres_demo . --gbl.profiles.active=postgres-cluster
+```
+
+1. Write Ada with `PUT /users/42/Ada`. Confirm it on **both** standbys and verify that `GET /postgres/route/primary` returns 15432. / 写入 Ada，在**两个备库**分别查询到该记录后，确认强制读主命中 15432。
+2. In the setup directory, stop and isolate the old primary before [promoting the first standby](https://www.postgresql.org/docs/17/warm-standby-failover.html). The second command must run only after the first succeeds and the old primary cannot accept writes. / 在初始化目录停止并隔离旧主库。只有确认旧主库无法再接受写入，才执行第二条[提升命令](https://www.postgresql.org/docs/17/warm-standby-failover.html)。
+
+```sh
+pg_ctl -D main -m fast -w stop
+pg_ctl -D standby1 -w promote
+```
+
+3. On 15434, use an administrator session to change `primary_conninfo` and reload. Replace the passfile path with the absolute path readable by the database process. Wait for a `streaming` row on 15433. / 在 15434 的管理员会话执行以下命令，替换为数据库进程可读的复制密码文件绝对路径，等待 15433 上出现 `streaming` 记录。
+
+```sql
+ALTER SYSTEM SET primary_conninfo = 'host=127.0.0.1 port=15433 user=gbl_stream application_name=replica2 passfile=/absolute/path/to/replication.pgpass sslmode=disable';
+SELECT pg_reload_conf();
+```
+
+4. Leave GBL running. Compare the HTTP output with `PostgreSQL route resolved` logs. The probe logs the route, logical source, port and role. / 保持原应用运行。接口结果可与 `PostgreSQL route resolved` 日志中的路由、逻辑数据源、端口和角色交叉核对。
+
+```sh
+curl http://127.0.0.1:9841/postgres/route/primary
+curl http://127.0.0.1:9841/postgres/route/transaction
+curl -X PATCH http://127.0.0.1:9841/users/42/Grace
+curl -X PUT http://127.0.0.1:9841/users/43/Alan
+curl http://127.0.0.1:9841/postgres/route/mapper
+curl http://127.0.0.1:9841/postgres/route/sql
+```
+
+Both primary probes returned 15433. The transaction and insert reached 15434, and reporting still contained two records. pgx checks `target_session_attrs` when opening connections. A reader connected before promotion briefly kept using 15433. With the demo's `conn-max-lifetime: 30s`, both read paths converged on 15434 without terminating sessions or restarting GBL. The observed delay of about 29 seconds is specific to this run.
+
+实测两个主库探针均返回 15433，事务改名和新增都复制到 15434，报表仍有两条记录。pgx 在建连时检查 `target_session_attrs`，原读连接短时间内仍可能命中已升主的 15433。示例将连接寿命限制为 30 秒，实测约 29 秒后两种读取都转到 15434，未手动断开会话或重启 GBL。实际耗时取决于连接年龄和负载。
+
+Keep 15432 offline until it has been rebuilt or rewound to follow the new primary. Do not start two writable copies. PostgreSQL or your HA manager handles promotion. A failed in-flight write must be reconciled before retrying.
+
+旧主库 15432 必须保持离线，直至重新构建或回退为跟随新主的备库，避免双主写入。提升由 PostgreSQL 或高可用平台负责。切换时结果不明确的写入，应先核对业务记录再重试。
+
+## 7. Stop the demo / 停止演示
+
+After promotion, skip the final command for the old primary because it is already stopped. Stop the application with Ctrl+C. From the local setup directory, stop only the instances you created. Skip the first two commands for a two-database setup. Remove temporary password files when finished.
+
+完成提升演练后，旧主库已停止，跳过最后一条停机命令。用 Ctrl+C 停止应用，在本机初始化目录中只停止本次创建的实例。仅使用两个独立数据库时跳过前两条命令。完成后清理临时密码文件。
 
 ```sh
 pg_ctl -D standby2 -m fast -w stop

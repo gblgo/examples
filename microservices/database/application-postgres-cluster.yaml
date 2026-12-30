@@ -11,6 +11,9 @@ gbl:
       - "${PG_REPLICA_2_DSN}"
     max-open-conns: 8
     max-idle-conns: 2
+    # pgx checks target_session_attrs on connect. Retire old sessions after promotion.
+    # pgx 在建连时检查节点角色。限制连接寿命，便于切主后重新选取备库。
+    conn-max-lifetime: 30s
     sources:
       reporting:
         # Reporting has its own data and inherits only the driver and pool limits.

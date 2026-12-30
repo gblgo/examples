@@ -67,6 +67,7 @@ func postgresRoute(c *gbl.Context, target string) PostgresNode {
 		// 原生 SQL 每次查询都重新选择读库。
 		db, openErr := database.ReadDB()
 		if openErr != nil {
+			gbl.Warn("PostgreSQL reader unavailable", "target", target)
 			c.AbortWithStatusString(http.StatusServiceUnavailable, "reader unavailable")
 		}
 		node.Source = database.SourceName()
@@ -77,7 +78,11 @@ func postgresRoute(c *gbl.Context, target string) PostgresNode {
 		c.AbortWithStatusString(http.StatusBadRequest, "unknown routing target")
 	}
 	if err != nil {
+		gbl.Warn("PostgreSQL routing probe failed", "target", target, "source", node.Source)
 		c.AbortWithStatusString(http.StatusServiceUnavailable, "routing query failed")
 	}
+	// Log the observed server role without exposing the DSN or driver errors.
+	// 只记录查询实际命中的节点角色，不输出连接串或驱动错误原文。
+	gbl.Info("PostgreSQL route resolved", "target", target, "source", node.Source, "port", node.Port, "standby", node.Standby)
 	return node
 }
